@@ -1,260 +1,399 @@
 # Teaching
 
-The rules explain, plan-flows and plan-check share. Each skill reads this file in full before its first
-step; its own SKILL.md holds only what is its own. [teaching-sources.md](teaching-sources.md) gives where each rule
-comes from, for whoever changes them; a run needn't open it.
+The rules `explain`, `plan-flows` and `plan-check` share. Each skill reads this file in full before its first step;
+its own `SKILL.md` holds only what is its own. [verbose-teaching.md](verbose-teaching.md) is the parallel limit-free
+teaching standard used by `verbose-explain`. [teaching-sources.md](teaching-sources.md) gives where each rule comes
+from, for whoever changes them; a run needn't open it.
 
-Parts: The reader · The page · Cases · The worked example · Charts · Questions that check the reading · Asking the
-person · Recording each decision · Show the page · A fresh subagent · Read it cold · After an answer or a comment ·
-Before reading the code
+Parts: The reader · Depth without walls of text · Sequential lessons · Diagrams: showing where pieces sit and what
+impacts what · Multiple examples and contrasting cases · Standalone cards · Inline quizzes · Cases · Asking the person
+· Recording each decision · Show the page · A fresh subagent · Read it cold · After an answer or a comment · Before
+reading the code
 
 ## The reader
 
-Write for a **newcomer**: a person who knows software but has never read this code, this branch or this conversation,
-and who may read the page a week from now. Everything they need is on it. People learn from an explanation:
+Write in **plain, simple English** for someone who knows software but has never read this code, this branch, or this
+conversation — written so clearly that they can read a lesson **once** and walk away thinking *"oh, now I really get
+it."* Real technical terms and jargon are completely fine **as long as you explain the idea in plain words first and
+define the term right beside it** (and list it in `Names`). And **never confuse simple English with staying
+high-level**: plain wording removes reading friction; it *never* excuses skipping concrete wiring, rules, or mechanics.
+Your job is to **build an expert, predictive mental model** — deep enough that the reader can trace new inputs by hand,
+see what impacts what when something changes, wire or stand the system up from scratch, and debug it when a rule, hop,
+or dependency breaks.
 
-- **The whole before the parts**: the bigger goal this belongs to, its pieces in order, which are done, and where this
-  one sits, before any detail.
-- **Every name explained wherever it appears**, in plain words saying what the thing does for someone: on a page,
-  under its Names; in the chat, a few words where it first appears. A name that doesn't help the reader is replaced by
-  what it does. A step number, a branch, a tool or an error code always comes with what it is.
-- **One worked example** with real values, followed through the charts, and seen as a person would see it.
-- **Where each fact comes from** (`file:line`, a test, a record, a document or a person), so checking it costs a
-  click. What you inferred and couldn't prove says so where it is used.
-- **Short and focused**: what matters most comes first, so a reader who stops after any section has had the most
-  important part.
-- **Questions that check the reading**, each answer saying why: reading an explanation feels like understanding even
-  when it isn't.
+People build real understanding — and get that unmistakable *"I really get it now"* click — when:
 
-A page teaches the thing case by case, each case drawn with pictures of the example, because people take in a picture
-of what happens faster than a paragraph about it. A page is never a wall of text: what isn't a case, a question or a
-decision is left off, and so is the build's detail: its classes, files and functions, its traces and its tests. A
-change large enough to need it shows how its pieces fit, at a high level (How the pieces fit), and a plan tells the
-whole build as a sequence of steps (plan-format.md).
+- **Every sentence clicks on the first read (plain English + defined jargon + core insight)**:
+  - **Concept first, jargon second**: explain what something *does* in everyday words right beside its technical name
+    (e.g., *"a sequential crash-recovery diary — called a write-ahead log (WAL)"*), add it to `Names`, and never stack
+    two or three unfamiliar terms in one sentence.
+  - **Short, direct, concrete sentences**: one idea per sentence, active voice, concrete actors and verbs — never dense
+    noun piles or textbook prose that forces a second read. Open each sentence from what the reader already holds from
+    the previous sentence (**given → new**) so their eyes glide straight through.
+  - **Intuition and the core insight before formal rules**: show the naive approach breaking concretely, state the
+    *one* simple underlying insight that makes the fix obvious, and tie every rule back to that insight — so messy
+    details feel inevitable instead of feeling like trivia to memorize.
+
+- **The whole and its impact map come before the parts**: two or three plain sentences stating what this is, why it
+  matters, and what the reader will understand or decide — paired with an interactive **`diagram`** of the moving
+  parts and what impacts what before lesson 1.
+- **Explanations go all the way to the metal — never executive summaries or "magic arrows"**: never stop at high-level
+  architecture commentary (*"we chose X over Y"* or *"A calls B over TLS"*) while glossing over the concrete wiring
+  underneath. Spell out **why** the design exists (what fails with the naive approach), **how** every mechanism works
+  step by step, **every gate that makes each connection actually work** (routing/discovery, both sides of access
+  control or auth, statefulness/return path, headers/protocols, prerequisite side-calls), and the **invariants** that
+  must hold.
+- **Diagrams make cause, boundaries, and blast radius visible**: show containment zones, inputs, knobs/limits,
+  components, data stores, feedback loops, and downstream outcomes as interactive `diagram` blocks so the reader can
+  trace upstream causes and downstream impacts directly instead of reconstructing graphs from prose.
+- **Lifecycle and setup order are taught alongside steady state**: when explaining a system, infrastructure stack,
+  pipeline, or stateful service, do not explain only how requests flow once everything is running — also teach **how it
+  comes alive from zero** (prerequisites, bootstrap order, circular-dependency breaks, out-of-band secrets/approvals,
+  config/ownership handoffs, and teardown traps).
+- **Multiple contrasting examples teach the real boundaries and failure modes**: follow one concrete worked example
+  through the primary walkthrough, AND pair it with **2 to 4 contrasting `examples`** (typical, minimal-pair contrast,
+  boundary/threshold flip, and **"remove/miss one wiring piece"** failure counter-examples) so the reader abstracts the
+  real rule and recognizes exact failure symptoms instead of overfitting to one happy path.
+- **Lessons run in strict sequential order**: one focused concept or build step per lesson (1 → N), each building
+  strictly on earlier lessons and never relying on a later one.
+- **Every card stands on its own**: all concrete values, calculation bridges, causal rules and term definitions needed
+  to understand a card sit right inside that card — no scrolling back, no hunting for hidden math, no guessing jargon.
+- **Depth is layered with progressive disclosure**: every lesson pairs a scannable `gist` with clear causal prose
+  (`explain`), visual walkthroughs (`diagram`, `frames`, `chart`), contrasting `examples`, and collapsible **"Go
+  deeper"** panels (`deep`) holding exact annotated `code`/config excerpts, rule matrices, derivations, and edge-case
+  details.
+- **Every lesson ends with a check**: one standalone inline `quiz` testing forward prediction, **fault isolation
+  ("debug this broken setup")**, or **ablation ("what breaks — or still works — if X is missing?")** with mechanistic
+  misconception-specific feedback per option and retry until right.
+- **Every fact cites its source** (`file:line`, a test, a record, a document or a person), and what you inferred and
+  couldn't prove says so where it is used.
 
 Git stays with the person: a skill makes no commit and makes or switches no branch, since what the history says and
-which branch they work on are theirs to decide. What each may write is in its own steps.
+which branch they work on are theirs to decide. What each skill may write is in its own steps.
 
-## The page
+## Depth without walls of text
 
-An explanation has these sections, in this order, each left out when it would be empty. A plan's page is a
-storyboard, every step in order, in the sections plan-format.md gives:
+**Do not confuse scannability with terseness — and do not confuse plain English with high-level hand-waving.** Dropping
+causal connectives, skipping *why* a rule exists, or summarizing *"service A talks to database B securely"* without
+showing the actual routes, permissions, config entries, and handshake steps leaves readers with an illusion of
+understanding that collapses the moment they try to build, configure, or debug the system themselves.
 
-1. **What I'm asking** (or **In short**, when there is nothing to decide): two or three plain sentences: what this is,
-   what it gives the reader, and what they are asked, with your recommendation first.
-2. **The questions**: each decision only the reader can make, as a `choice` (Asking the person).
-3. **How the pieces fit**, only when the change calls for it: one `chart` of its parts (How the pieces fit).
-4. **The cases**: one `case` for each situation (Cases).
-5. **Check your reading**: two `question`s.
-6. **Already settled**: one `settled`, every decision the page rests on (Recording each decision).
-7. **Names**, last: one `names`, for each name a newcomer wouldn't know and the sentence can't say in plain words.
+Achieve **both** scannability and real engineering mastery through seven habits:
+
+1. **Write crisp, one-pass causal prose (`explain`)**: explain the mental model in 1 to 2 tight, focused paragraphs per
+   lesson (up to 4 max, ≤ 140 words each) using plain, everyday English, active voice, concrete verbs, and given→new
+   sentence flow so every line clicks on the first read. Define any technical term right in place the first time it
+   appears. Lead with what the naive approach would do, the exact concrete case where it breaks, and the *one* simple
+   core insight behind the real mechanism, connecting every step with explicit causal language (*"because …"*,
+   *"which causes …"*, *"otherwise …"*).
+2. **Enforce the "No Magic Arrows" rule**: never draw an arrow or claim *"A calls B"*, *"X isolates Y"*, or *"Z deploys
+   to W"* without explaining **every concrete piece of plumbing that makes that hop legally and physically work**:
+   - **Discovery / routing**: how A resolves B's address and which route table, proxy, gateway, or dispatch rule carries
+     the call (and why return traffic gets back).
+   - **Both sides of authorization & trust**: what lets A initiate the call (egress rule, role/token, signing, header,
+     origin check) **and** what makes B accept it (ingress rule, trust policy, claim validation, secret check), plus
+     whether return traffic is stateful or requires explicit reverse rules.
+   - **Prerequisite side-calls & protocol contracts**: any hidden hop that must succeed *before* the main arrow fires
+     (e.g., DNS lookup, credential/secret fetch, TLS/SNI/Host rewrite, lock acquisition), and the exact symptom when any
+     one piece is missing.
+3. **Teach concrete wiring, not just architectural commentary**: avoid "architecture-review syndrome" (spending an
+   entire page debating *why we chose X over Y* while glossing over *how X is actually configured*). Show the concrete
+   rule matrices, exact config fields, chained timeout/retry invariants (`A < B < C`), and exact wire/data values with
+   `file:line` citations — using plain words to explain *why* each line is set that way.
+4. **Cover lifecycle & zero-to-live order, not only steady state**: whenever a system has non-trivial setup, bootstrap
+   ordering, circular dependencies, migrations, out-of-band manual steps, or irreversible teardown flags, dedicate a
+   lesson or explicit walkthrough to how it starts from zero, hands off to steady-state automation, and avoids
+   chicken-and-egg crashes.
+5. **Explain both directions of every knob (`decides`)**: for every threshold, timeout, limit, flag, or weight, state not
+   only what it names, but what shifts downstream if you raise/enable it vs. lower/disable it (up to 50 words per cell).
+6. **Use collapsible `deep` panels for exhaustive internals and real code/config**: put focused, annotated real
+   `code`/config excerpts (with exact `file:line`), rule/permission tables, CLI runbooks, or derivations inside `deep`
+   ("Go deeper") panels so readers who want full builder-level depth get it in one click without burying the main
+   walkthrough.
+7. **Deep, not bloated — give each block one distinct job**: depth comes from concrete mechanisms and exact values,
+   *never* from repeating the same explanation five times across `gist`, `explain`, `frames`, `examples`, and `deep`.
+   When a lesson already has a rich `diagram`, keep `frames` to **2–4** focused state-change moments, `examples` to
+   **2–3** crisp contrasting cases, and `deep` to **1** focused code/config panel (2 only if genuinely distinct — avoid
+   pasting 100-line boilerplate files unless requested). Aim for a tight ~10–20 minute read unless the person invokes
+   `verbose-explain` (which reads `verbose-teaching.md` and renders with `page.mjs --verbose` for comprehensive mastery
+   and full trade-offs without compression caps, while still forbidding repetition or filler).
+
+## Sequential lessons
+
+Both `explain` (`Lessons, in order`, using `lesson` blocks) and `plan-flows` (`What will happen, in order`, using
+`step` blocks) teach through the same layered, sequential rhythm:
+
+1. **Whole + Impact Map first**: state the problem, goal and scope in plain words, followed by an interactive
+   `diagram` (and/or a high-level `chart`) showing how the pieces connect and what impacts what.
+2. **Teach lesson by lesson (1 → N)**: each lesson builds understanding in layers:
+   - `gist`: 2–3 clear sentences framing problem → mechanism → payoff (up to 90 words).
+   - `explain`: 1–3 high-cohesion paragraphs explaining the mental model, naive pitfall, causal chain, and invariants.
+   - `diagram`: interactive causal/impact/dependency diagram whenever knobs, state, callers, or parts affect downstream
+     behavior.
+   - `frames` and/or `chart`: step-by-step concrete state trace (`frames`) and/or branching decision tree (`chart`).
+     **You may combine `diagram`, `frames`, and `chart` in the same lesson** — never sacrifice a diagram to keep frames
+     or vice versa.
+   - `examples`: 2–4 contrasting and varied concrete examples (`typical`, `contrast`, `edge`, `counter`) showing how
+     changing inputs or conditions changes the trace and outcome.
+   - `decides` & `breaks` (plus optional `more` and `cases`): key levers with directional impact, failure modes with
+     concrete triggers and symptoms, and before/after cases where helpful.
+   - `deep`: collapsible "Go deeper" panels with real annotated `code`, derivations, or edge-case tables.
+   - `quiz`: required inline understanding check right at the end.
+3. **Decide after understanding**: on an explanation, any `choice` for the person comes **after** `Lessons, in order`
+   so they never decide blind. On a plan, a `choice` sits inside the step it belongs to, right after that step's
+   walkthrough teaches what it turns on.
+
+`page.mjs` automatically renders any sequence of 2 or more items in **Guided mode** (one lesson at a time, with a
+sticky top progress strip `1 → 2 → 3 …`, live quiz checkmarks, Previous/Next buttons, and a one-click **All lessons /
+All steps** toggle for scanning everything at once).
+
+## Diagrams: showing where pieces sit and what impacts what
+
+Diagrams are not optional decoration — they are the fastest way for a human to see **where each component sits inside
+its boundaries**, **which components interact**, and **what impacts what** (including failure paths and traps) without
+reconstructing spatial graphs in working memory. **Do not rely on tables alone** whenever spatial placement,
+containment boundaries, traffic/data flows, or failure traps are involved: a table lists properties, while a diagram
+shows where pieces live and how an action ripples through them. It is completely fine — and encouraged — to include
+**multiple diagrams across a page** whenever they make the system clearer.
+
+- **Use declarative `diagram` blocks liberally** ([blocks.md](../page/blocks.md), `diagram`):
+  - **System & spatial boundary map up front** (under `In short` / `What I'm asking` or `The whole thing`): whenever a
+    system spans deployment boundaries, network/security tiers, nested containers, or multiple services, draw an
+    interactive `diagram` using **nested `groups`** (`parent` + `tone`, up to 3 levels deep) so the reader immediately
+    sees *where* every construct sits, *why* it sits in that zone, and *which boundaries* calls cross.
+  - **Focused causal & impact diagrams inside lessons/steps**: draw a `diagram` whenever inputs, knobs/limits, caches,
+    queues, locks, or branches influence downstream outcomes or form feedback loops.
+  - **Visual diagrams on traps, bugs, and failure modes too**: when explaining a pitfall, outage, or before-vs-after
+    fix, **draw the trap itself** — put the broken path in a `"bad"` zone/edges alongside the fixed path in an `"ok"`
+    zone/edges (in a `diagram`, or as a focused SVG in a `frame` / `example`) so the reader literally *sees* where the
+    bad request slips through, hangs, leaks, or gets blocked.
+- **Make every node and edge carry real causal meaning (no magic arrows)**:
+  - Give nodes concrete `detail` values, thresholds, rules, or `file:line` locations (never vague boxes like
+    `"Processor"` or `"Network"`).
+  - Tag node `kind` (`input`, `knob`, `process`, `decision`, `store`, `outcome`, `risk`), zone `tone` (`accent`, `ok`,
+    `bad`, `note`), and edge `impact` (`controls`, `triggers`, `ok`, `bad`, `flow`, `loop`) with explicit directional
+    edge `label`s naming the **actual gate, route, permission, header, or trigger** (e.g., `"egress + ingress :5432"`,
+    `"> 30 s triggers timeout"`, `"invalidates rows"`, `"blocks until lock releases"` — never a vague `"connects to"`
+    or `"calls"`).
+  - Whenever an edge crosses a security, network, process, or trust boundary, ensure the lesson's prose/cards also
+    unpack *both* sides of that edge plus any prerequisite side-call needed before it fires.
+  - On plans and change explanations, mark new (`"+"`), changed (`"~"`), and removed (`"-"`) nodes so blast radius
+    stands out immediately.
+  - Wire **all** real causal edges, including shared stores and feedback/retry loops — `page.mjs` lets the reader hover
+    or click any node to highlight every transitive upstream cause and downstream impact, and expand any diagram
+    full-width.
+- **Match each visual tool to the right job** (and avoid pasting a redundant full table right under a diagram that
+  already shows the exact same rows — use `explain` prose, frame `notes`, or `deep` panels for extra detail instead):
+  - **`diagram`** (preferred for any node-and-edge graph): spatial boundary architectures (`groups`), causal/impact maps,
+    dependency graphs, feedback loops, and broken-vs-fixed trap paths — zero hand-coded coordinates, zero text clipping,
+    built-in click-to-trace interactivity.
+  - **Custom inline `<svg>` in `shows`**: when geometry carries quantitative or positional meaning that a graph cannot —
+    proportional capacity/bottleneck bar charts, aligned timeout/latency timelines, memory/byte layouts, or UI
+    wireframes. Keep SVG text crisp (`≥ 11px` body, `≥ 10px` mono, generous box padding, `<defs><marker id="...">`
+    arrowheads); `page.mjs` automatically lays out `<svg>` frames at full card width with one-click Expand.
+  - **`chart`**: branching top-to-bottom control-flow decisions and side-by-side `today` vs. `after` execution cases.
+  - **HTML `table` / cards in `shows`**: concrete payloads, config diffs, status rows, and step-by-step math bridges.
+
+## Multiple examples and contrasting cases
+
+One happy-path example is never enough to build a reliable mental model: readers overfit to accidental details of that
+single input and cannot tell where the rule actually changes behavior.
+
+- **Primary worked example (`frames`)**: pick one rich, realistic case taken from the code, a test, or real data, and
+  trace it frame by frame through the main walkthrough so the reader watches real state transform step by step.
+  - Draw it as a person would see it (`shows` in HTML or SVG).
+  - Cite where it comes from in `from` when taken from a fixture, test or recorded run; leave `from` out when drawn
+    specifically for the page (the card then notes "Drawn for this page").
+  - Reuse shared pictures under top-level `pictures` via `{ "use": "<name>" }`, never copy-pasting the same HTML.
+- **Contrasting and varied examples (`examples`)**: on every core lesson (and any non-trivial plan step), include
+  **2 to 4 concrete `examples`** (unless `cases` already contrasts multiple distinct scenarios):
+  - **`typical`**: a clean normal run with concrete input values, intermediate trace values, and outcome.
+  - **`contrast`**: a minimal-pair variation — change *one* input or state from the typical example so the reader sees
+    the exact condition that sends execution down a different branch.
+  - **`edge`**: a boundary or threshold case (e.g., `29 s` vs `31 s`, empty input, max size, concurrent run, stale
+    version) showing the exact point where behavior flips or hits its ceiling.
+  - **`counter`**: a failure mode, naive-approach pitfall, or **"missing one wiring piece" ablation** (e.g., ingress
+    configured while egress is forgotten, stale header, missing bootstrap step) showing the exact concrete failure
+    symptom and *why* that missing link breaks the chain.
+- Every example states concrete `input`, numbered `trace` steps with actual intermediate values, concrete `outcome`,
+  and an explicit `takeaway` explaining **what this contrast proves**.
+
+## Standalone cards
+
+Each `frames` walkthrough traces the worked example through **2 to 8 standalone frames** (split a lesson if it needs
+more). Every card (each `frame`, `example`, `diagram`, and `quiz`) must pass the **Standalone card test**:
+
+- **Show real state, not abstract prose**: draw concrete inputs, transformations, or outputs as HTML or SVG (`shows`,
+  [blocks.md](../page/blocks.md)) — actual rows, UI cards, labeled payloads, timelines, or focused SVG diagrams. A
+  picture that merely repeats its caption in a box fails the test.
+- **Zero unstated leaps**: whenever a card converts, calculates, decodes, or compares values (base conversion, unit or
+  coordinate math, threshold comparison, status transition), show the exact bridge right inside that card (e.g.
+  `hex 11 = 17`, `792 − 704 = 88`, `gap 6.1 > limit 1.8`). Never leave the reader to reverse-engineer how input became
+  output.
+- **State both what changed and why**: use the generous caption budget (up to **65 words**) and up to **5 `notes`**
+  (up to **60 words** each) to explain both the state change *and* its causal reason, invariant, or `file:line` source —
+  never compress captions into cryptic shorthand. **Checked**.
+- **Zero backward or forward cross-references**: never write `"as shown in step 2"`, `"from above"`, `"still known from
+  earlier"`, or `"covered later"`. Restate the exact concrete value right on the card, or reuse a shared picture via
+  `{ "use": "<name>" }`.
+- **Self-explanatory terms on the card**: use plain words first, and list every non-obvious term in `Names` (with its
+  formal technical name in `usual`). `page.mjs` automatically renders a compact **"Terms on this card"** strip at the
+  bottom of every frame, example, diagram, and quiz card that uses a `Names` term — even terms appearing inside SVG or
+  HTML pictures — so readers never have to scroll down or hover to decode a card.
+
+## Inline quizzes
+
+Every `lesson` (on explanations) and every `step` (on plans) ends with **one inline `quiz`**.
+
+**Design the quiz first (backward design):**
+
+1. **Pick the point**: name the one concrete thing a reader who thoroughly understood this lesson can predict, trace,
+   or diagnose — pick from the highest-leverage check for this lesson:
+   - **Forward prediction**: what a person gets in a new/boundary case, which branch runs, or what downstream node is
+     impacted when a knob shifts.
+   - **Fault isolation ("debug this broken setup")**: given a concrete error/symptom and an exact config or state
+     snapshot, pinpoint *which* missing rule, route, permission, header, timeout, or ordering step caused it (with 2
+     plausible red herrings).
+   - **Ablation ("what breaks — or still works — when X is absent?")**: challenge a common false assumption by pointing
+     to a removed or intentionally absent rule/component and asking what actually happens and why.
+   Never ask for trivial recall of a filename, symbol name, count or date.
+2. **Make the quiz card standalone**: write `question` naming the person, exact values and situation, and draw the
+   concrete input state in `shows` (a compact table or visual) — or `steps` only when a multi-step setup chart adds
+   clarity. The reader must be able to answer without scrolling back to earlier cards.
+3. **Write 3 sharp options of similar length**: 1 right answer and 2 plausible misconceptions a skimming reader would
+   believe. Keep options clear; add `shows` (or `steps` with no `result` ✓/✗) to options only when visual outcomes
+   differ meaningfully, and then to **all three** options alike so none stands out.
+4. **Write mechanistic per-option `why` feedback (90 words or fewer each)**:
+   - On each **wrong** option: pinpoint the exact value, condition, or causal link in the scenario where that
+     misreading breaks, and contrast it with what actually happens. On the page, wrong clicks reveal this feedback
+     right inside that option card and let the reader **try again** while tracking first-try accuracy.
+   - On the **right** option: confirm the underlying causal rule and why the concrete values satisfy it.
+5. **Verify coverage**: check that every single fact, threshold, formula and term needed to solve the quiz sits
+   explicitly inside this lesson's visible cards (`explain`, `diagram`, `frames`/`chart`, `examples`, `decides`,
+   `breaks`) — never only in a later lesson, never hidden solely inside a collapsed `deep` panel, and never unstated.
+
+Across 2 or more quizzes on a page, vary which letter (`A`, `B`, `C`) holds the right answer. **Checked**.
 
 ## Cases
 
-A **case** is one situation: who does what, with which values, in which state. List them all, so a reader who thinks
-of a situation finds it, by walking each way in to what the page is about (a route, a page, a command, a job, a tool
-handler, a library's public function, a skill's slash command) and asking of each step what it is given: the usual
-input, and then empty, missing, duplicate, too large, another person's, in another state, twice at once, stopped
-half-way, and an outside call that fails. Then:
+A **case** is one concrete situation charted step by step: who does what, with which values, in which state. Find them
+by walking each way in (a route, a page, a CLI command, a job, a tool handler, a library's public function, a skill's
+command) and testing: the usual input, empty, missing, duplicate, too large, another person's, in another state, twice
+at once, stopped half-way, and an outside call that fails.
 
-- **Keep only what matters to the reader.** For a change, that is each situation that ends differently after it than
-  today: one that ends as it does today is left out. For how something works, it is each situation that takes a
-  different path.
-- **Group what ends alike.** Situations that end the same way are one case, its title naming them all ("The file is
-  empty or unreadable").
-- **Be complete.** A reader who thinks of a situation and finds no case for it should be right to assume it ends as
-  it does today, or as the nearest case does. A situation whose ending is not yet decided is a question or Claude's
-  call (Asking the person), and its case is drawn as decided.
-
-```json
-{ "case": {
-  "title": "The warehouse times out once",
-  "gets": "Ana gets her file after one retry, instead of an error",
-  "today": [
-    { "text": "Ana exports order 1042", "kind": "start", "where": "exportOrder", "shows": { "use": "order 1042" } },
-    { "text": "\"Export failed\"", "result": "bad" }
-  ],
-  "after": [
-    { "text": "Ana exports order 1042", "kind": "start", "where": "exportOrder" },
-    { "text": "Did the warehouse time out?", "kind": "question", "mark": "+", "answers": [
-      { "label": "yes", "steps": [ { "text": "Wait 30 seconds and ask once more", "mark": "+" } ] }
-    ] },
-    { "text": "Ana's file downloads", "result": "ok", "shows": { "html": ["…"] } }
-  ]
-} }
-```
-
-- `title` names the situation, in the reader's words; `gets` says in a line what the person gets.
-- **On a plan, a case sits in the step that makes it come true** (plan-format.md, step).
-- **For a change**, `today` charts it as the code runs it now, flaws included (what you traced, not what the code
-  seems meant to do), and `after` as it will run, side by side. A situation that can't arise today (a button that
-  doesn't exist yet) shows what happens in its place. `after` marks its new (`"+"`), changed (`"~"`) and removed
-  (`"-"`) steps; `today` marks none.
-- **For how something works**, the case is one chart, `steps`, with no marks.
-- A case may branch where its situations share a start and part later, each ending a lane (a step of
-  `"kind": "question"` with `answers`).
-- **The pictures carry it.** Each case draws the example at the steps where it changes (The worked example). A reader
-  new to this kind of code learns how it works by watching the example move through the steps, so a step that teaches
-  something gets a picture.
-- Write every step in plain English, as you would explain it to someone who uses the code and has never read it. The
-  code's names go in `where` and only there: a function, or a file by its path from the repository's root, and never a
-  line. On a change that shows how its
-  pieces fit, each step names the part it runs in, in `part`.
-- **Checked**: each case draws a picture on a step; no step of `today` or `steps` has a `mark`; at least one step of
-  `after` has one.
-
-## How the pieces fit
-
-A reader can't follow the cases of a large change without seeing, at a high level, how it will be built. Draw it when
-the change adds a part (a service, a job, a store, a queue, a model, an outside service, a library the code doesn't
-use yet), or connects parts that don't talk to each other today, and whenever the reader asks how something will be
-built. A change that stays inside one part as it is (a check, a message, a field) needs none.
-
-- **One chart of the parts**, before the cases, under `How the pieces fit` (on a plan, under The whole thing): each part in the order the example passes
-  through it, a box each, saying what the part does for the reader and the technology it runs on ("a nightly job on
-  the scheduler the API server already has", "a table in the existing Postgres"), with the example as each part hands
-  it to the next drawn as a picture. Mark a new part `"+"` and a changed one `"~"`; the parts that stay as they are
-  carry their `where`.
-- **Each case step names its part** in `part`, the same words as its box in the chart, so the reader sees where in
-  the whole each step runs; a step outside the system (a person's own action) takes none.
-- **A part's technology is a decision** like any other: the established way the research found is your call under
-  Already settled, its source linked, or a question when it gives people something different or costs something they
-  would weigh (a new dependency, a service to run, money).
-- **High level only**: the parts and what passes between them. No classes, files or schemas: the build decides those.
-  A plan gives the order of work as its steps.
-
-## The worked example
-
-Pick the one case that shows the problem most plainly: a person doing one thing with real values, such as an export of
-order 1042, a request that gets 403, a run with its counts. Take every value from the code, a test or the data, and
-check it before you draw it. Done when the problem shows in the example alone.
-
-**Draw it as a person would see it.** At each step where the example changes, draw it in that step's card (a step's
-`shows`, [blocks.md](../page/blocks.md)): rows as a table, a screen as it looks, a file's text with the part the code
-uses marked, a structure or a sequence as a diagram, whatever someone who works with the thing would recognise at a
-glance. Draw it in HTML or SVG, as a picture, never as code: people read pictures. Keep it to what the step uses. A
-value of a few words stays in the step's words.
-
-- **Where it comes from.** Take it from a fixture, a test or a recorded run where one exists, and name that in `from`.
-  Where none exists (a feature not built yet, a repository without such a file), draw it as well as the code, the plan
-  and the format's docs allow, and leave `from` out: the card then says it was drawn for the page.
-- **Its names.** The step's words say what the step does and name what the picture shows, and the page links those
-  names; a picture's own words stay as drawn.
-- **Two ways.** Where the code goes two ways on the example, show a second example, at most one, from the step where
-  they part, drawn the same way, so a reader whose case takes the other way finds theirs.
+- **Keep what matters**: for a change, situations that end differently after it than today; for how something works,
+  distinct execution paths or before/after comparisons where side-by-side charts clarify flow differences beyond
+  `examples`.
+- **Group what ends alike**: situations with the same ending are one case, its title naming them all.
+- **For a change**, `today` charts how the code runs now (flaws included, unmarked) beside `after` (marking new `"+"`,
+  changed `"~"` and removed `"-"` steps). **For how something works**, use `steps` with no marks.
+- Write every step in plain English; put code names only in `where` (a function or repo-relative path, never a line).
+- **Checked**: each case draws a picture (`shows`) on at least one step; `today` and `steps` carry no `mark`; `after`
+  carries at least one `mark`.
 
 ## Charts
 
-Each step holds the example's own values in plain words, with `where` on a step of code. Mark what works ✓ and what
-never runs or is refused ✗ (`result`), and put the one thing to notice beside its step as `note`. A chart holds only
-the steps the example needs, one idea a box. A fact no chart carries cites its source where it is said.
-
-## Questions that check the reading
-
-A question asks what a person gets in a case, what happens next, or which piece does what; a name, a path, a count or a
-date is never the answer. Each is complete on its own, naming the person, the values and the situation, and never
-refers to another question. Its wrong options are what a reader who skimmed would believe, about as long as the right
-one.
-
-Each question charts its case in `steps`, up to the step it asks about, and each option in its own `steps`, on from
-there to what the person gets; the page draws each option as a card holding its chart. The option charts are about the
-same length and carry no `result`, so none gives the answer away.
-
-**Draw what it asks about.** The reader answers from the question alone, without scrolling back to the page's charts,
-so the question's own charts draw the example, by The worked example's rules. The case draws it as it stands at the
-step asked about (a step's `shows`). When what the person gets under an option is something they would see (a screen,
-rows, a file, a message), each option's last step draws it, every option the same kind of picture at the same level of
-detail, so none stands out. A question for the person (a `choice`) is drawn the same way: its case as it stands today,
-and under each option what would be different. A picture another chart already draws is shown again by its name
-(`pictures`, blocks.md), never copied.
-
-An explanation asks two, each testing what a reader who skimmed would get wrong, about what a person gets in a case
-the page draws: more wear the reader out, and they stop reading them. A plan asks none: its author tells the build back when it is done
-(plan-format.md, Telling it back). **Checked**.
+Each chart step holds the example's real values in plain words, with `where` on existing code steps, `result` (`"ok"` ✓
+or `"bad"` ✗) on outcomes, and `note` beside the one thing to notice. Use `chart` for branching control-flow decisions
+and `today` vs. `after` execution paths; use `diagram` for component/causal/impact graphs.
 
 ## Asking the person
 
-Every decision the work rests on is either a question for the person or Claude's call, which they can flip. Ask only
-what Claude can't decide well on their behalf, so their time goes on the few calls that are theirs: a person handed
-questions whose answers are obvious stops reading them, and then misses the one that matters. Ask it, as a `choice`,
-when one of these holds:
+Every decision the work rests on is either a question for the person (`choice`) or Claude's call, which they can flip.
+Ask only what Claude can't decide well on their behalf:
 
-- **A better way.** What you found (research, the code, the docs) gives people something clearly different from what
-  was asked, or a recorded decision stands in its way.
-- **A fact only they know.** A premise nothing in the code or its docs can prove: how production is set up, what
-  someone intends, data that can't be seen.
-- **They could go either way.** Neither the request, the code, the repository's rules and recorded decisions nor their
-  earlier answers point to one option, and the options give people something different.
+- **A better way.** What you found (research, code, docs) gives people something clearly different from what was asked,
+  or a recorded decision stands in its way.
+- **A fact only they know.** A premise nothing in the code or docs can prove: production setup, intent, unseen data.
+- **They could go either way.** Neither the request, code, rules, recorded decisions nor earlier answers point to one
+  option, and the options change what people get.
 - **A wrong call costs a lot.** It can't be undone or is costly to undo: data deleted or rewritten, something sent, a
-  contract other people rely on, money, access, security. This is asked however sure you are.
+  contract other people rely on, money, access, security. Always ask this, however sure you are.
 
-Otherwise it is Claude's call: when you would bet on their answer and a wrong bet is cheap to put right. It goes under
-Already settled (on a plan, the one or two most likely to be wrong saying what would make them wrong), the option you picked in `text`, the others in `alternatives`, and in `from` what it follows when
-something does (a rule, the code's own convention, an earlier answer); they flip it on the page when they'd decide
-differently. A decision with one sensible answer, which nobody would want otherwise, is not a decision: do it and say
-nothing.
+Otherwise make it Claude's call under `Already settled` (your pick in `text`, alternatives in `alternatives`, supporting
+source in `from`) so they can flip it if they disagree. A choice with only one sensible answer is not a decision: do it
+and say nothing.
 
-**A question stands on its own.** The person answers from the question and its charts alone, without reading the rest
-of the page. `question` names who does what, with which values, in which state, and what is being decided. It uses no
-word the page coins, and no name from another question or chart, without saying what it means right there. The
-recommendation is the first option, and `why` says in two or three sentences why it, and what it costs, with its
-sources as links. On a plan, every question also says what decides it (plan-format.md,
-choice).
+**A question stands on its own.** The person answers from the question and its charts alone. `question` names who does
+what, with which values, in which state, and what is being decided, without undefined jargon or cross-references. Put
+the recommendation first, and explain in `why` (2–4 clear sentences, with source links) why it wins and what it costs.
 
 ## Recording each decision
 
-Already settled lists every decision the page rests on, each saying how it was decided, so the decisions can be read
-later in the order they were made ([blocks.md](../page/blocks.md), settled):
+`Already settled` records every decision the page rests on ([blocks.md](../page/blocks.md), `settled`):
 
-- `"said"`: what the person said, in their request or a comment, with `at` the moment you write it in.
+- `"said"`: what the person stated in their request or a comment, with `at` when you write it in.
 - `"chose"`: a question they answered or a call they flipped, with `at` the moment their answer arrived.
-- `"rule"`: what a file holds, with `from` naming it and no `at`, since the file's history holds when it was made.
-- `"claude"`: Claude's call, with its `alternatives` and no `at`: it stands once the person answers the page, or on a
-  plan, once they approve it.
+- `"rule"`: what a repository file holds, with `from` naming the file and no `at`.
+- `"claude"`: Claude's call, with `alternatives` and no `at` (stands once answered or approved).
 
-Run `node <page.mjs> now` for each `at`. When an answer or a flip arrives, the item it settles becomes `"chose"`, with
-the option taken in `text`.
+Run `node <page.mjs> now` for each `at`. When an answer or flip arrives, replace that item with `"chose"` and the
+picked option in `text`.
 
 ## Show the page
 
-Draw it with `node <page.mjs> plan|explain <data file>` (`../page/page.mjs` from this folder). It prints each failure
-with its line: fix the file and run it again. Show the page at the path it prints the way this harness shows a page
-best: in Claude Code, publish that file with the Artifact tool, the same path each time, so the page keeps its link; in
-Codex, with its visualize skill; elsewhere, draw with `--whole` and give the file's path. Picking an option on the page
-gives the chat its answer: sent where the page can send it, otherwise copied to paste.
+Draw it with `node <page.mjs> plan|explain <data file>` (`../page/page.mjs` from this folder). Fix every line-numbered
+error it reports until it prints its JSON summary. Show the page the way this harness displays HTML best:
+
+- In **Claude Code**, publish that file with the Artifact tool, the same path each time, so the page keeps its link.
+- In **Codex**, show it with its visualize skill.
+- In **Antigravity**, draw with `--whole --out <Artifact Directory Path>/<slug>.html` directly (byte-exact, <1 s), then
+  immediately register it as a rendered artifact with **one single-line `edit_file` call** carrying `ArtifactMetadata`
+  (`UserFacing: true`, `RequestFeedback: false`, and a concise `Summary`), replacing `<!doctype html>\n<html lang="en">`
+  with `<!doctype html>\n<html lang="en" data-published="1">`. That natively creates/updates the artifact's metadata so
+  Antigravity renders it as an interactive HTML artifact instead of raw source — in ~1 second with zero copy-paste
+  errors. **Never** read back and re-emit rendered HTML chunks through `write_file`! Publish v1 immediately after
+  `page.mjs` succeeds (before/alongside the cold read) so the user can start reading right away. On redraws (cold-read
+  fixes or updates), re-run `page.mjs --whole --out <Artifact Directory Path>/<slug>.html` and repeat the exact same
+  1-line `edit_file` with updated `ArtifactMetadata`, then link clickably to `<Artifact Directory Path>/<slug>.html`
+  (never to `scratch/`). Deliver full lesson and plan pages as standalone side-pane artifacts (no `<agent-embed>`).
+- Elsewhere (a terminal harness), draw with `--whole`, give the user a clickable link to the HTML file, and open/preview
+  it in the browser when available.
 
 ## A fresh subagent
 
-Start one the way this harness starts one: in Claude Code, the Agent tool with a general-purpose agent, which runs in
-the background. Give it only its brief, with nothing from this chat, so it reads as someone who didn't write the work.
+Start one the way this harness starts one (in Claude Code, the Agent tool with a general-purpose agent; in Antigravity,
+`invoke_subagent` with a read-only research agent). Give it only its brief, with nothing from this chat, so it reads
+cold like someone who didn't write the work.
 
 ## Read it cold
 
-Only where a skill's own steps call for it. The writer knows the context and can't see what is missing; a reader with
-none can. Once the page is shown, start a fresh subagent, on a faster model where the harness lets you choose one, and
-give it the data file's path with this brief:
+Only where a skill's steps call for it. Once the page is shown, start one fresh subagent (on a faster model if the
+harness lets you choose) with the data file's path and this brief:
 
-> You have never seen this project or this conversation. Read the explanation in `<path>`. List, under two headings:
-> "Can't follow": every name, number, step or claim you can't understand from it alone; "Before deciding": every
-> question you would have to ask before you could decide or act on it, which the explanation neither answers nor lists
-> under Still open. Quote the words each is about, and mark an item "changes the decision" when its answer could change
-> what you would decide or do. Reply "Clear" when both are empty.
+> You have never seen this project or this conversation. Read `<path>`. List, under four headings:
+> 1. "Not standalone": any card (`frame`, `example`, `diagram`, or `quiz`) with an unstated math/logic/encoding leap, a
+>    backward or forward reference ("from step 2", "as above"), a missing value, or an unexplained term not in `Names`.
+> 2. "Too shallow": any lesson or step that is overly terse, lists rules to memorize without giving the plain intuition
+>    or core insight that makes them click, talks *about* architectural trade-offs while glossing over concrete
+>    implementation/wiring/setup mechanics, contains **"magic arrows"** (draws or claims A connects to / secures /
+>    deploys B without explaining the concrete routes, both-sided permissions/rules, protocol contracts, or prerequisite
+>    hops that make it work), omits lifecycle/bootstrap order where setup order matters, states *what* happens without
+>    explaining *why* (missing causal mechanism or naive pitfall), omits a contrasting/boundary/ablation example where
+>    behavior flips or fails, leaves component boundaries, architecture interactions, parameter impacts, or failure traps
+>    purely in tables/prose instead of a `diagram` (using nested `groups` when containment matters) or visual SVG, or
+>    packs jargon into a caption without unfolding it.
+> 3. "Can't follow": any sentence or paragraph that takes two reads to decode (stacked abstract nouns, passive/textbook
+>    phrasing, abrupt topic jumps lacking a given→new bridge, or technical jargon used without an immediate plain-English
+>    definition), any claim that contradicts another part, or any quiz whose answer requires a fact not explicitly taught
+>    in that lesson's visible content (never rely solely on a collapsed `deep` panel to answer a quiz).
+> 4. "Before deciding": any question you would have to ask before deciding or acting, neither answered nor listed under
+>    Still open.
+> Quote the exact words each item is about, and mark an item "changes the decision" when its answer could change what
+> you would decide or do. Reply "Clear" when all four are empty.
 
-Fix only what is wrong: a false or contradictory claim, a name missing from Names or meaning two things, and an item
-marked "changes the decision", answered on the page when the code or the records answer it, and otherwise put where the
-skill's page keeps what is still open. Close each gap in the fewest words that close it: a long answer raises new
-questions. Make all the fixes at once, draw and show the page again at the same link, and say in a line what changed.
-One round is enough: its fixes start no new cold read.
+Fix what is wrong: unstated leaps, cross-references, missing `Names` entries, shallow or terse passages missing causal
+bridges, missing contrasting examples or impact diagrams, quiz coverage gaps, false/contradictory claims, and items
+marked "changes the decision". Redraw and show the page at the same link, saying in one line what changed. One round is
+enough.
 
 ## After an answer or a comment
 
-Write in everything the person's message brings, then sweep the whole page for what it replaced: search every part
-(the title, the opening section, cases and charts, questions and their charts, flows, what's settled, what comes next)
-for words that still say the old behaviour, and rewrite each before you draw. Done when no part of the page says what
-the answer replaced.
+Write in everything the person's message brings, then sweep the whole page (title, overview, diagrams, lessons/steps,
+explain prose, frames, examples, cases, deep dives, quizzes, choices, Already settled, Names) so no card or quiz still
+describes the replaced behavior. Redraw once.
 
 ## Before reading the code
 
-A skill that reads the code first checks that this session can run commands and has `git` and `node`, and for a plan,
-a git repository in the working directory. When it can't, say that the skill needs Claude Code or Codex opened on the
-code, and stop.
+A skill that reads code first checks that this session can run commands and has `git` and `node` (and for a plan, a git
+repository in the working directory). If missing, say so plainly and stop.

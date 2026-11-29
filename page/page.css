@@ -43,14 +43,13 @@ ul.prose li + li, ol.prose li + li { margin-top: 6px; }
 .decision h3 { margin-top: 16px; }
 .decision h4.today { margin: 12px 0 6px; font-family: var(--body); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .decision h4.today + figure { margin: 0 0 14px; }
-/* Each option of a question is a card holding its chart, one under another: its words are its button, and the card shows
-   what it picks. */
+/* Each option of a choice or quiz is a card: its words are its button, and the card shows what it picks. */
 .decision .picks, .qz .opts { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 10px 0; }
-.pick-card, .opt-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); padding: 8px; cursor: pointer; }
+.pick-card, .opt-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); padding: 8px 10px; cursor: pointer; }
 .pick-card:hover, .opt-card:hover { border-color: var(--accent); }
 .pick-card .chart, .opt-card .chart { padding: 10px; }
-.decision button.pick, .qz button.opt { display: flex; gap: 10px; align-items: baseline; text-align: left; font: inherit; font-size: 14px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); cursor: pointer; }
-.decision button.pick .letter, .qz button.opt .letter { font-weight: 700; color: var(--muted); }
+.decision button.pick, .qz button.opt { display: flex; gap: 10px; align-items: baseline; text-align: left; font: inherit; font-size: 14.5px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); cursor: pointer; width: 100%; }
+.decision button.pick .letter, .qz button.opt .letter { font-weight: 700; color: var(--muted); flex: none; }
 .decision button.pick:focus-visible, .qz button.opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pick-name, .pick-says { display: block; }
 .pick-name { font-weight: 600; }
@@ -59,7 +58,7 @@ ul.prose li + li, ol.prose li + li { margin-top: 6px; }
 .decision .why { color: var(--muted); font-size: 13.5px; max-width: 74ch; }
 .decision .picked code { display: inline-block; user-select: all; }
 .decision .picked .desc { font-size: 13px; margin: 4px 0 0; }
-[id] { scroll-margin-top: 24px; }
+[id] { scroll-margin-top: 76px; }
 :target { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 
 /* Charts: vertical flowcharts, top to bottom. */
@@ -101,11 +100,11 @@ figure { margin: 14px 0 22px; }
 figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 72ch; }
 .flowbox { margin: 18px 0; }
 .flowbox h3 { margin: 0 0 8px; }
-/* What a link names, opened over the dimmed page, or in a sheet across the bottom at phone width. */
+
+/* Modal over the dimmed page */
 .modal { box-sizing: border-box; width: min(980px, calc(100vw - 32px)); max-width: none; max-height: 86vh; padding: 0; overflow: hidden; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .3); }
 .modal[open] { display: flex; flex-direction: column; }
 .modal::backdrop { background: rgb(0 0 0 / .28); }
-/* The page behind stays still, and keeps the room its scrollbar takes: only the modal scrolls. */
 :root:has(.modal[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .modal-bar { display: flex; align-items: center; gap: 8px; padding: 8px; background: var(--card); border-bottom: 1px solid var(--line); }
 .modal-title { flex: 1; min-width: 0; padding-left: 8px; font: 600 1.1rem/1.25 var(--display); }
@@ -114,7 +113,6 @@ figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 7
 .modal-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .modal-body { overflow: auto; overscroll-behavior: contain; padding: 14px 18px 18px; }
 .modal-body:focus { outline: none; }
-/* What only works on the page looks it in a copy, which says where to go instead. */
 .modal-body button:disabled, .modal-body .qz button.opt:disabled { opacity: .55; cursor: not-allowed; }
 .modal-body :is(.pick-card, .opt-card):has(button:disabled) { cursor: not-allowed; }
 .modal-body :is(.pick-card, .opt-card):has(button:disabled):hover { border-color: var(--line); }
@@ -125,12 +123,11 @@ figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 7
   .modal-body { padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* Comment, on every box: a small tag at its top right corner, shown on hover or focus, always on touch screens. */
+/* Comment, on every box of a plan */
 .row > .cell { position: relative; }
 .cmt { position: absolute; top: -9px; right: -6px; font: 500 10.5px/1.6 var(--body); letter-spacing: .03em; color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; cursor: pointer; opacity: 0; }
 .cell:hover .cmt, .cmt:focus-visible { opacity: 1; }
 .cmt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* The place Comment opens under its box, for the author's words. */
 .cmt-box { display: grid; gap: 6px; margin-top: 6px; text-align: left; }
 .cmt-box textarea { font: 400 13.5px/1.4 var(--body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; resize: vertical; min-height: 3.2em; }
 .cmt-box textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -138,15 +135,14 @@ figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 7
 .cmt-box code { user-select: all; font-size: 12px; }
 .cmt-box .desc { font-size: 12.5px; margin: 0; }
 @media (hover: none) { .cmt { opacity: 1; } }
-/* A question with one labelled answer: that answer beside it, joined by a short rule, and the chart carries on below. */
+
+/* Single labelled answer beside a question node */
 .row > .side { grid-column: 3; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .side::before { content: ""; flex: 0 0 14px; height: 2px; background: var(--muted); }
 .side .exit { margin-top: 0; padding: 0; align-self: center; }
 .side .col { flex: 1 1 auto; min-width: 0; max-width: 300px; }
 .side .row, .side .arrow { grid-template-columns: 1fr; }
 .side :is(.row > .cell, .row > .note, .arrow .stem) { grid-column: 1; }
-/* Where the row is one column (a lane, a side-by-side column, an inner box, a phone), the answer runs down a rule
-   under its question, the way branches are drawn at phone width. */
 :is(.lane, .sbs, .inner) .row > .side, .row:has(> .cell > .n > .pic) > .side { grid-column: 1; flex-direction: column; align-items: stretch; gap: 4px; margin: 6px 0 0 8px; padding-left: 10px; border-left: 2px solid var(--muted); }
 :is(.lane, .sbs, .inner) .side::before, .row:has(> .cell > .n > .pic) > .side::before { display: none; }
 :is(.lane, .sbs, .inner) .side .exit, .row:has(> .cell > .n > .pic) > .side > .exit { align-self: flex-start; }
@@ -168,29 +164,83 @@ td:first-child { font-weight: 600; width: 28%; }
 .settled li { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: baseline; }
 .settled .tag { white-space: normal; }
 
-/* Questions */
-.qs { display: grid; gap: 14px; max-width: 74ch; }
-.qz { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
-.qz p.qt { font-weight: 600; margin: 0 0 8px; }
-.qz .hint { margin: -4px 0 8px; font-size: 13px; color: var(--muted); }
-.qz .qcase { margin: 6px 0 4px; }
+/* Inline quizzes: standalone scenario, per-option misconception feedback, retry until right. */
+.qz { background: var(--card); border: 1.5px solid var(--accent); border-radius: 10px; padding: 14px 18px; max-width: 1100px; }
+.qz.solved { border-color: var(--ok); }
+.qz-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.qz-kicker { font: 600 11.5px/1.4 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.qz.solved .qz-kicker { color: var(--ok); }
+.qz p.qt { font-weight: 600; font-size: 16px; margin: 0 0 10px; max-width: 74ch; }
+.qz .qcase { margin: 8px 0 10px; }
+.qz-pic { margin: 8px 0 12px; }
+.opt-pic { margin: 0 6px 4px; }
 .opt-card:has(button.opt:disabled) { cursor: default; }
 .opt-card:has(button.opt:disabled):hover { border-color: var(--line); }
-.opt-card.right { border-color: var(--ok); background: var(--ok-soft); }
-.opt-card.wrong { border-color: var(--bad); background: var(--bad-soft); }
-/* A step's picture of the example, under its words in its card, scrolling inside the card when it is wider. */
+.opt-card.right, .opt-card.right:hover { border-color: var(--ok); background: var(--ok-soft); }
+.opt-card.wrong, .opt-card.wrong:hover { border-color: var(--bad); background: var(--bad-soft); }
+.opt-card.right button.opt .letter { color: var(--ok); }
+.opt-card.wrong button.opt .letter { color: var(--bad); }
+.opt-fb { font-size: 13.5px; line-height: 1.45; margin: 0 6px 4px 28px; padding-left: 10px; border-left: 2.5px solid currentColor; }
+.opt-card.wrong .opt-fb { color: var(--fg); border-left-color: var(--bad); }
+.opt-card.right .opt-fb { color: var(--fg); border-left-color: var(--ok); }
+.opt-card.wrong .opt-fb .verdict { color: var(--bad); }
+.opt-card.right .opt-fb .verdict { color: var(--ok); }
+.qz-status { margin: 10px 0 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.qz.solved .qz-status { color: var(--ok); }
+
+/* Pictures inside cards */
 .n .pic { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); text-align: left; overflow-x: auto; max-width: 100%; font-weight: 400; }
 .n .pic svg { max-width: 100%; height: auto; }
 .n .pic table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .n .pic :is(th, td) { border: 1px solid var(--line); padding: 3px 8px; }
 .n .pic-src { font: 400 11px/1.4 var(--mono); color: var(--muted); margin-top: 4px; text-align: left; }
-/* A step holding a picture takes its chart's whole width, 10px from the chart's border, so the picture has room; its note
-   and its one answer go under it. */
 .row:has(> .cell > .n > .pic) { grid-template-columns: 1fr; }
 .row:has(> .cell > .n > .pic) > :is(.cell, .note) { grid-column: 1; }
 .row:has(> .cell > .n > .pic) > .note { text-align: center; margin-top: 4px; }
-.qz .fb { margin-top: 8px; font-size: 14px; }
-.score { font-weight: 600; color: var(--accent); }
+
+/* Inline term definitions inside standalone cards (frames & quizzes) */
+.card-terms-wrap { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+.card-terms { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.card-terms > div { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.card-terms dt { font-weight: 600; color: var(--fg); }
+.card-terms dt::after { content: ":"; }
+.card-terms dd { margin: 0; }
+.card-terms .usual { font-weight: 400; color: var(--muted); }
+.card-terms-more { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.card-terms-more > summary { cursor: pointer; color: var(--accent); font-weight: 500; padding: 2px 0; }
+.card-terms-more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.card-terms-more .card-terms { border-top-style: dotted; margin-top: 4px; padding-top: 6px; }
+
+/* Sticky sequential progress strip & Guided one-at-a-time navigation */
+.seq-bar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 14px 0 18px; box-shadow: 0 2px 10px rgb(0 0 0 / .06); }
+.seq-pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; }
+.seq-pills li { display: flex; align-items: center; gap: 4px; }
+.seq-pills li + li::before { content: "→"; color: var(--muted); font-size: 12px; }
+.seq-pill { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.3 var(--body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.seq-pill:hover { border-color: var(--accent); }
+.seq-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seq-pill .seq-num { font-weight: 700; color: var(--accent); }
+.seq-pill.mine { border-color: var(--note); background: var(--note-soft); }
+.seq-pill.current { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.seq-pill.checked { border-color: var(--ok); }
+.seq-pill.checked .seq-check { color: var(--ok); font-weight: 700; }
+.seq-pill.decision-pill .seq-num { color: var(--note); }
+.seq-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.seq-progress { font: 500 12.5px var(--mono); color: var(--muted); }
+.seq-progress.all-done { color: var(--ok); font-weight: 600; }
+.seq-bar .seg-mode { margin-top: 0; }
+.seq-bar .seg-mode button { font-size: 12.5px; padding: 5px 10px; }
+
+.guided [data-seq]:not(.active) { display: none; }
+.seq-nav { display: none; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); max-width: 1100px; }
+.guided .seq-nav { display: flex; flex-wrap: wrap; }
+.seq-pos { font-size: 13px; color: var(--muted); }
+.seq-btn { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--body); padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; text-decoration: none; }
+.seq-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.seq-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seq-btn:disabled { opacity: .45; cursor: not-allowed; }
+.seq-btn.ready, .seq-btn.seq-finish { border-color: var(--ok); background: var(--ok-soft); color: var(--fg); }
+.seq-done { font-size: 13px; font-weight: 600; color: var(--ok); }
 
 /* Changed since the page the author last read, and approval */
 .since { outline: 2px dashed var(--chg); outline-offset: 3px; }
@@ -202,7 +252,7 @@ tr.since td { background: var(--note-soft); }
 .approve code { display: inline-block; margin-top: 10px; user-select: all; }
 .approved { display: inline-block; font: 600 15px var(--body); color: var(--ok); border: 1px solid var(--ok); background: var(--ok-soft); border-radius: 7px; padding: 6px 14px; }
 
-/* Phone width: one column; side-by-side charts stack, branches run down a rule, table rows stack. */
+/* Phone width */
 @media (max-width: 640px) {
   h1 { font-size: 1.7rem; } h2 { font-size: 1.45rem; margin-top: 44px; }
   .row, .arrow { grid-template-columns: 1fr; }
@@ -219,14 +269,13 @@ tr.since td { background: var(--note-soft); }
   td { border-bottom: 0; padding: 4px 12px; }
   tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
   td:first-child { width: auto; }
-  /* A picture's table is the picture: it keeps its rows and columns, and scrolls sideways when it must. */
   .pic table { display: table; } .pic thead { display: table-header-group; } .pic tbody { display: table-row-group; }
   .pic tr { display: table-row; padding: 0; border-bottom: 0; } .pic :is(th, td) { display: table-cell; padding: 3px 8px; border-bottom: 1px solid var(--line); }
   .settled li { grid-template-columns: 1fr; gap: 2px; }
+  .seq-bar { position: static; }
 }
 
-/* The piece a page is about, on the big picture; the names on the page, every mention of one shown in a tip when pointed
-   at or clicked, and the button back to the link the reader clicked. */
+/* Names tooltips and back button */
 .n.here { border: 2.5px solid var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); font-weight: 600; }
 .names { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; max-width: 84ch; margin: 10px 0; }
 .names dt { font-weight: 600; }
@@ -234,7 +283,6 @@ tr.since td { background: var(--note-soft); }
 a.term { color: inherit; text-decoration: underline dotted var(--accent); text-underline-offset: 3px; }
 a.term:hover { color: var(--accent); }
 a.term.lit { color: var(--fg); background: var(--accent-soft); border-radius: 3px; text-decoration-style: solid; }
-/* The tip's ::before bridges the gap to its mention, so the pointer can cross it. */
 .tip::before { content: ""; position: absolute; left: -1px; right: -1px; bottom: 100%; height: 8px; }
 .tip.above::before { top: 100%; bottom: auto; }
 .tip { position: absolute; z-index: 6; max-width: min(42ch, calc(100vw - 16px)); font-size: 13.5px; line-height: 1.45; background: var(--card); color: var(--fg); border: 1px solid var(--accent); border-radius: 8px; padding: 7px 11px; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
@@ -248,7 +296,7 @@ a.term.lit { color: var(--fg); background: var(--accent-soft); border-radius: 3p
 .sources li { margin: 4px 0; overflow-wrap: anywhere; }
 .qz .src { color: var(--muted); font-size: 13px; }
 
-/* A chart's boxes widen on a wide window, and side-by-side columns share the width, so a step's picture has room. */
+/* Wide chart boxes */
 @media (min-width: 641px) { .row, .arrow { grid-template-columns: 1fr minmax(0, 640px) 1fr; } }
 .sbs { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); min-width: 0; }
 @media (max-width: 760px) { .sbs { grid-template-columns: 1fr; gap: 26px; } }
@@ -259,7 +307,7 @@ a.term.lit { color: var(--fg); background: var(--accent-soft); border-radius: 3p
 .status b { color: var(--fg); }
 .status .pending { color: var(--note); font-weight: 600; }
 
-/* A plan's decisions: who decided each, how and when; Claude's calls can be flipped. */
+/* Decisions table and flips */
 table.decided td:first-child { font-weight: 400; width: 46%; }
 table.decided td.when { font: 400 12.5px/1.5 var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
 table.decided td.when.wait { font-family: var(--body); color: var(--note); white-space: normal; }
@@ -276,18 +324,18 @@ tr.call.flipped .was { text-decoration: line-through; color: var(--muted); }
 .flipped-line { margin-top: 8px; }
 .flipped-line code { user-select: all; }
 
-/* A plan's whole thing: what the change gives, large, its picture, then a labelled line each and the map of plans. */
+/* A plan's whole thing */
 .whole { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; max-width: 90ch; }
 .whole .problem { margin: 0 0 12px; max-width: 70ch; }
 .whole .gets { font: 600 1.3rem/1.35 var(--display); margin: 0 0 12px; max-width: 46ch; }
 .whole .gets .lbl { font: 400 11px/1.6 var(--body); }
 .whole .asking { font-weight: 500; color: var(--accent); max-width: 70ch; }
 .whole-pic { margin: 0 0 12px; }
-.whole-pic .pic, .step-pic .pic, .frame .pic { overflow-x: auto; max-width: 100%; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; background: var(--bg); }
-:is(.whole-pic, .step-pic, .frame) .pic svg { max-width: 100%; height: auto; }
-:is(.whole-pic, .step-pic, .frame) .pic table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 0; width: auto; }
-:is(.whole-pic, .step-pic, .frame) .pic :is(th, td) { border: 1px solid var(--line); padding: 3px 8px; width: auto; }
-:is(.whole-pic, .step-pic, .frame) .pic-src { font: 400 11px/1.4 var(--mono); color: var(--muted); margin-top: 4px; }
+.whole-pic .pic, .step-pic .pic, .frame .pic, .qz-pic .pic, .opt-pic .pic { overflow-x: auto; max-width: 100%; padding: 10px; border: 1px dashed var(--line); border-radius: 8px; background: var(--bg); }
+:is(.whole-pic, .step-pic, .frame, .qz-pic, .opt-pic) .pic svg { max-width: 100%; height: auto; }
+:is(.whole-pic, .step-pic, .frame, .qz-pic, .opt-pic) .pic table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 0; width: auto; }
+:is(.whole-pic, .step-pic, .frame, .qz-pic, .opt-pic) .pic :is(th, td) { border: 1px solid var(--line); padding: 3px 8px; width: auto; }
+:is(.whole-pic, .step-pic, .frame, .qz-pic, .opt-pic) .pic-src { font: 400 11px/1.4 var(--mono); color: var(--muted); margin-top: 4px; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 12px 0 0; }
 .facts dt { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
 .facts dd { margin: 0; }
@@ -296,14 +344,14 @@ tr.call.flipped .was { text-decoration: line-through; color: var(--muted); }
 .map li::before { content: counter(plan) ". "; font-weight: 600; }
 .map li.here { color: var(--fg); border-color: var(--ok); background: var(--ok-soft); }
 
-/* The switch: the gist and the technical parts, or the gist alone. */
+/* Segmented switches */
 .seg { display: inline-flex; margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); max-width: 100%; flex-wrap: wrap; }
 .seg button { font: 500 14px var(--body); border: 0; background: none; padding: 7px 14px; color: var(--muted); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .gist-only .tech { display: none; }
 
-/* Every step's name on one line, in order; those holding a question for the author shaded. */
+/* Every step's name on one line, in order */
 .storyhead { margin-top: 22px; }
 .storyline { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 6px; }
 .storyline li { display: flex; align-items: center; gap: 6px; font-size: 14px; }
@@ -313,22 +361,31 @@ tr.call.flipped .was { text-decoration: line-through; color: var(--muted); }
 .storyline .n { font-weight: 600; color: var(--accent); }
 .storyline .mine a { border-color: var(--note); background: var(--note-soft); }
 
-/* The steps: the number, the picture of the example beside the gist, how it works, the trade-off and what you will see. */
-.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* Sequential lessons (explain) and steps (plan-flows) */
+.lessons, .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lesson { padding: 20px 0 26px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; }
+.lesson-top { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 16px; align-items: start; }
+.lesson .num, .step .num { font: 600 28px/1 var(--display); color: var(--accent); }
+.lesson-head { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lesson-head > h3 { margin: 0; }
+.lesson-body { display: flex; flex-direction: column; gap: 16px; padding-left: 56px; min-width: 0; }
+.lesson-body h4, .step-body h4 { margin: 0 0 4px; font: 600 12px var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.walkthrough { display: flex; flex-direction: column; gap: 10px; }
+.walkthrough > h4 { margin: 0; }
+@media (max-width: 680px) { .lesson-top { grid-template-columns: 32px minmax(0, 1fr); } .lesson-body { padding-left: 0; } }
+
 .step { display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 3fr); gap: 10px 22px; padding: 26px 0; border-top: 1px solid var(--line); align-items: start; }
-.step .num { font: 600 28px/1 var(--display); color: var(--accent); }
 .step-pic { min-width: 0; }
 .step-pic .cap { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
 .step-head { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .step-head > h3 { margin: 0; }
 .step-body { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.step-body h4 { margin: 0 0 4px; font: 600 12px var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.step .gist { font-size: 17px; line-height: 1.5; margin: 0; max-width: 70ch; }
+.lesson .gist, .step .gist { font-size: 17px; line-height: 1.5; margin: 0; max-width: 70ch; }
 .tech { display: flex; flex-direction: column; gap: 10px; }
 .tech > h4 { margin: 0; }
 .tech > :last-child { margin-bottom: 0; }
-/* How it works, drawn: the example at each moment of the step, one frame under the other, so each picture has the
-   width it needs: the picture on the left, its caption and notes beside it. */
+
+/* Standalone frame cards: picture left, caption + notes right, inline term strip across the bottom. */
 .frames { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 28px; max-width: 1100px; }
 .frame { position: relative; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px 20px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
 .frame + .frame::before { content: "↓"; position: absolute; top: -25px; left: 17px; color: var(--muted); font-size: 16px; line-height: 1; }
@@ -339,8 +396,11 @@ tr.call.flipped .was { text-decoration: line-through; color: var(--muted); }
 .frame .pic { font-size: 13px; line-height: 1.45; }
 .frame .fwords { grid-column: 2; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
 .frame .fcap { margin: 0; font-size: 15px; line-height: 1.45; font-weight: 500; }
-@media (max-width: 720px) { .frame { grid-template-columns: minmax(0, 1fr); } .frame .fwords { grid-column: 1; } }
-.tech > .pic-src { font: 400 11px/1.4 var(--mono); color: var(--muted); margin-top: -4px; }
+.frame.frame-svg { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
+.frame.frame-svg .fwords { grid-column: 1; max-width: 78ch; }
+.frame.frame-svg .fpic .pic svg { display: block; margin: 0 auto; }
+@media (max-width: 860px) { .frame { grid-template-columns: minmax(0, 1fr); } .frame .fwords { grid-column: 1; } }
+.tech > .pic-src, .walkthrough > .pic-src { font: 400 11px/1.4 var(--mono); color: var(--muted); margin-top: -4px; }
 .decides { max-width: 80ch; }
 .breaks { margin: 0; font-size: 15px; max-width: 80ch; border-left: 3px solid var(--bad); padding-left: 10px; }
 .frame .fnotes { margin: 0; padding-left: 1.1em; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
@@ -349,9 +409,9 @@ tr.call.flipped .was { text-decoration: line-through; color: var(--muted); }
 .more-how h5 { margin: 0; font: 600 12px var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .more-how :is(ul, ol) { margin: 0; font-size: 14.5px; }
 .more-how figure { margin: 0; }
-.tech figure { margin: 8px 0; }
-.tech table { min-width: 0; }
-.tech td:first-child { width: auto; }
+.tech figure, .walkthrough figure { margin: 8px 0; }
+.tech table, .walkthrough table { min-width: 0; }
+.tech td:first-child, .walkthrough td:first-child { width: auto; }
 .step-cases h3 { font-size: 1.05rem; margin: 10px 0 4px; }
 .step-cases figure { margin: 6px 0 12px; }
 .trade { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; max-width: 80ch; }
@@ -365,8 +425,7 @@ tr.call.flipped .was { text-decoration: line-through; color: var(--muted); }
 .step-choices .ask { margin: 6px 0 0; }
 @media (max-width: 680px) { .step { grid-template-columns: 32px minmax(0, 1fr); } .step-pic, .step-head, .step-body { grid-column: 2; } }
 
-/* Where the build stands at each step: its state, what the plan promised beside what it showed, and on a stopped step
-   its causes and a box for the author's words. */
+/* Build status on plan steps */
 .state { display: inline-block; font: 500 11.5px var(--body); letter-spacing: .05em; text-transform: uppercase; padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; vertical-align: 2px; }
 .state.done { color: var(--ok); } .state.now { color: var(--accent); } .state.stopped { color: var(--bad); background: var(--bad-soft); } .state.not { color: var(--muted); }
 .step.stopped { box-shadow: inset 4px 0 0 var(--bad); padding-left: 10px; }
@@ -379,24 +438,16 @@ tr.call.flipped .was { text-decoration: line-through; color: var(--muted); }
 .causes ol { margin: 0; padding-left: 1.3em; font-size: 13.5px; }
 .causes .check { display: block; color: var(--muted); font-size: 12.5px; }
 
-/* The author's own words, at a stopped step and in Tell it back: a place to write and a button that works once something
-   is written. */
-.step-say, .say { display: grid; gap: 6px; max-width: 74ch; }
-.say { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-top: 14px; }
-:is(.say, .step-say) .qt { font-weight: 600; margin: 0; }
-:is(.say, .step-say) textarea { font: 400 14px/1.45 var(--body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; resize: vertical; min-height: 4em; }
-:is(.say, .step-say) textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* The author's own words at a stopped step */
+.step-say { display: grid; gap: 6px; max-width: 74ch; }
+.step-say .qt { font-weight: 600; margin: 0; }
+.step-say textarea { font: 400 14px/1.45 var(--body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; resize: vertical; min-height: 4em; }
+.step-say textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .say-go button { font: 600 14px var(--body); padding: 6px 14px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--fg); cursor: pointer; }
 .say-go button:disabled { opacity: .5; cursor: not-allowed; }
 .say-go button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-:is(.say, .step-say) code { user-select: all; justify-self: start; }
-:is(.say, .step-say) .desc { margin: 0; font-size: 13px; }
-.tell h3 { margin: 0; }
-.told { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-top: 14px; max-width: 80ch; }
-.told h3 { margin-top: 0; }
-.told blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--accent-soft); }
-.told h4 { margin: 10px 0 2px; font: 600 12px var(--body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.told ul { margin: 0; padding-left: 1.2em; }
+.step-say code { user-select: all; justify-self: start; }
+.step-say .desc { margin: 0; font-size: 13px; }
 
 /* Every trade-off, in the order it is made. */
 table.trades td:first-child { width: 4em; color: var(--accent); font-variant-numeric: tabular-nums; }
@@ -405,7 +456,7 @@ table.trades tr.mine td { background: var(--note-soft); }
 /* A question for the author: what decides it before its options. */
 .decision .decides p { margin: 0 0 8px; max-width: 74ch; }
 
-/* Already settled on a plan: the calls most likely to be wrong first, the others folded under a line counting them. */
+/* Already settled on a plan: calls most likely to be wrong first, others folded. */
 h4.sub { margin: 14px 0 6px; font: 600 13px var(--body); letter-spacing: .04em; text-transform: uppercase; color: var(--note); }
 .wrong-if { margin: 4px 0 0; font-size: 13px; color: var(--note); }
 details.more-calls { margin: 10px 0; }
@@ -417,3 +468,131 @@ details.more-calls + .tablewrap, .tablewrap + .tablewrap { margin-top: 10px; }
 /* A name the field calls by another, its own name beside it. */
 .names .usual { font-size: 12.5px; color: var(--muted); margin-right: 4px; }
 .names .usual::after { content: " ·"; }
+
+/* High-cohesion causal prose ("explain") inside lessons and steps */
+.explain-prose { max-width: 74ch; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-left: 3.5px solid var(--accent); border-radius: 8px; }
+.explain-prose p { margin: 0; font-size: 15px; line-height: 1.65; }
+.explain-prose p + p { margin-top: 10px; }
+
+/* Interactive causal / impact SVG diagrams */
+.lesson-diagram, .lesson-examples { display: flex; flex-direction: column; gap: 8px; }
+.lesson-diagram > h4, .lesson-examples > h4, .lesson-examples > h5 { margin: 0; font: 600 12px var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.diagram-fig { margin: 8px 0 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; max-width: 1120px; }
+.diagram-wrap { overflow-x: auto; max-width: 100%; }
+.dg-svg { display: block; max-width: 100%; height: auto; margin: 0 auto; font-family: var(--body); }
+.dg-group-box { fill: var(--bg); stroke: var(--line); stroke-width: 1.3; stroke-dasharray: 5 3; }
+.dg-group-lbl { font: 600 10.5px var(--mono); letter-spacing: .04em; text-transform: uppercase; fill: var(--muted); }
+.dg-group-accent .dg-group-box { fill: var(--accent-soft); fill-opacity: .42; stroke: var(--accent); }
+.dg-group-accent .dg-group-lbl { fill: var(--accent); }
+.dg-group-ok .dg-group-box { fill: var(--ok-soft); fill-opacity: .42; stroke: var(--ok); }
+.dg-group-ok .dg-group-lbl { fill: var(--ok); }
+.dg-group-bad .dg-group-box { fill: var(--bad-soft); fill-opacity: .42; stroke: var(--bad); }
+.dg-group-bad .dg-group-lbl { fill: var(--bad); }
+.dg-group-note .dg-group-box { fill: var(--note-soft); fill-opacity: .45; stroke: var(--note); }
+.dg-group-note .dg-group-lbl { fill: var(--note); }
+.dg-box { fill: var(--card); stroke: var(--line); stroke-width: 1.6; transition: stroke .15s, fill .15s, opacity .15s; }
+.dg-kind-input .dg-box { fill: var(--accent-soft); stroke: var(--accent); }
+.dg-kind-knob .dg-box { fill: var(--note-soft); stroke: var(--note); stroke-dasharray: 5 3; }
+.dg-kind-decision .dg-box { fill: var(--card); stroke: var(--accent); stroke-dasharray: 5 3; }
+.dg-kind-store .dg-box { fill: var(--bg); stroke: var(--fg); stroke-width: 1.8; }
+.dg-kind-outcome .dg-box { fill: var(--ok-soft); stroke: var(--ok); }
+.dg-kind-risk .dg-box { fill: var(--bad-soft); stroke: var(--bad); }
+.dg-node { cursor: pointer; transition: opacity .15s; }
+.dg-node:focus { outline: none; }
+.dg-node:hover .dg-box, .dg-node:focus-visible .dg-box { stroke: var(--accent); stroke-width: 2.4; }
+.dg-node.dg-removed { opacity: .7; }
+.dg-node.dg-removed .dg-node-title { text-decoration: line-through; }
+.dg-node-kicker { font: 600 10px var(--mono); letter-spacing: .03em; fill: var(--muted); }
+.dg-node-kicker.mk-new { fill: var(--ok); }
+.dg-node-kicker.mk-chg { fill: var(--chg); }
+.dg-node-kicker.mk-gone { fill: var(--bad); }
+.dg-node-title { font: 600 12.5px var(--body); fill: var(--fg); }
+.dg-node-detail { font: 400 11px var(--mono); fill: var(--muted); }
+.dg-path { fill: none; stroke-width: 2; transition: stroke-width .15s, opacity .15s; }
+.dg-edge { transition: opacity .15s; }
+.dg-elbl-bg { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.dg-elbl { font: 500 10.5px var(--body); fill: var(--fg); }
+.dg-elbl.dg-imp-ok { fill: var(--ok); }
+.dg-elbl.dg-imp-bad { fill: var(--bad); }
+.dg-elbl.dg-imp-controls { fill: var(--note); }
+.dg-elbl.dg-imp-triggers, .dg-elbl.dg-imp-loop { fill: var(--accent); }
+.dg-svg.dg-tracing .dg-node, .dg-svg.dg-tracing .dg-edge { opacity: .22; }
+.dg-svg.dg-tracing .dg-node.dg-selected,
+.dg-svg.dg-tracing .dg-node.dg-up,
+.dg-svg.dg-tracing .dg-node.dg-down,
+.dg-svg.dg-tracing .dg-edge.dg-up,
+.dg-svg.dg-tracing .dg-edge.dg-down { opacity: 1; }
+.dg-svg.dg-tracing .dg-node.dg-selected .dg-box { stroke: var(--accent); stroke-width: 3; }
+.dg-svg.dg-tracing .dg-node.dg-up .dg-box { stroke: var(--note); stroke-width: 2.4; }
+.dg-svg.dg-tracing .dg-node.dg-down .dg-box { stroke: var(--ok); stroke-width: 2.4; }
+.dg-svg.dg-tracing .dg-edge.dg-up .dg-path,
+.dg-svg.dg-tracing .dg-edge.dg-down .dg-path { stroke-width: 2.8; }
+.dg-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); }
+.dg-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dg-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.dg-leg-item { display: inline-flex; align-items: center; gap: 6px; }
+.dg-leg-line { display: inline-block; width: 18px; height: 0; }
+.dg-hint { font-style: italic; }
+.dg-zoom, .pic-zoom { font: 500 12px var(--body); color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 9px; cursor: pointer; white-space: nowrap; }
+.dg-zoom:hover, .pic-zoom:hover { border-color: var(--accent); background: var(--accent-soft); }
+.dg-zoom:focus-visible, .pic-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pic.has-svg-zoom { position: relative; }
+.pic-zoom-row { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.zoom-modal { width: min(1320px, calc(100vw - 24px)); max-height: 92vh; }
+.zoom-modal .modal-body { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.zoom-modal .dg-svg, .zoom-modal .zoom-svg { width: 100%; max-width: 100%; height: auto; max-height: 74vh; display: block; margin: 0 auto; }
+.dg-trace { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--accent); font-size: 13px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.dg-trace .dg-t-sel { font-weight: 600; color: var(--accent); }
+.dg-trace .dg-t-up strong { color: var(--note); }
+.dg-trace .dg-t-down strong { color: var(--ok); }
+.dg-trace button.dg-clear { margin-left: auto; font: 500 12px var(--body); color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 2px 9px; cursor: pointer; }
+.dg-trace button.dg-clear:hover { border-color: var(--accent); }
+.diagram-fig .card-terms { margin-top: 10px; }
+
+/* Contrasting & varied worked examples */
+.examples-wrap { max-width: 1120px; }
+.examples-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.examples-grid.single { grid-template-columns: minmax(0, 760px); }
+.ex-card { display: flex; flex-direction: column; gap: 9px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; }
+.ex-card.ex-contrast { border-top: 3px solid var(--accent); }
+.ex-card.ex-edge { border-top: 3px solid var(--note); }
+.ex-card.ex-counter { border-top: 3px solid var(--bad); }
+.ex-card.ex-typical { border-top: 3px solid var(--ok); }
+.ex-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.ex-head h5 { margin: 0; font: 600 15px/1.35 var(--body); color: var(--fg); }
+.ex-badge { display: inline-block; font: 600 10.5px/1.5 var(--body); letter-spacing: .04em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.ex-badge-typical { color: var(--ok); background: var(--ok-soft); }
+.ex-badge-contrast { color: var(--accent); background: var(--accent-soft); }
+.ex-badge-edge { color: var(--note); background: var(--note-soft); }
+.ex-badge-counter { color: var(--bad); background: var(--bad-soft); }
+.ex-input, .ex-outcome { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; align-items: baseline; font-size: 13.5px; line-height: 1.45; padding: 6px 9px; border-radius: 6px; background: var(--bg); }
+.ex-outcome.ok { background: var(--ok-soft); }
+.ex-outcome.bad { background: var(--bad-soft); }
+.ex-lbl { font: 600 10.5px/1.4 var(--body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.ex-pic .pic { overflow-x: auto; max-width: 100%; padding: 8px; border: 1px dashed var(--line); border-radius: 6px; background: var(--bg); font-size: 12.5px; }
+.ex-pic .pic table { border-collapse: collapse; min-width: 0; width: auto; font-size: 12.5px; }
+.ex-pic .pic :is(th, td) { border: 1px solid var(--line); padding: 3px 7px; width: auto; }
+.ex-pic .pic-src { font: 400 11px/1.4 var(--mono); color: var(--muted); margin-top: 3px; }
+.ex-trace { margin: 0; padding-left: 1.3em; font-size: 13.5px; line-height: 1.5; }
+.ex-trace li + li { margin-top: 4px; }
+.ex-takeaway { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); padding-top: 6px; border-top: 1px dashed var(--line); }
+.ex-takeaway strong { color: var(--fg); }
+
+/* Progressive-disclosure "Go deeper" panels */
+.deep-section { max-width: 1100px; display: flex; flex-direction: column; gap: 8px; }
+.deep-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.deep-head h4 { margin: 0; }
+.deep-all { font: 500 12px var(--body); color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.deep-all:hover { border-color: var(--accent); }
+.deep-list { display: flex; flex-direction: column; gap: 8px; }
+details.deep-dive { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 0; overflow: hidden; }
+details.deep-dive > summary { cursor: pointer; font: 600 14.5px/1.4 var(--body); color: var(--fg); padding: 10px 14px; list-style: none; display: flex; align-items: center; gap: 8px; }
+details.deep-dive > summary::-webkit-details-marker { display: none; }
+details.deep-dive > summary::before { content: "▸"; color: var(--accent); font-size: 13px; transition: transform .15s; }
+details.deep-dive[open] > summary::before { transform: rotate(90deg); }
+details.deep-dive > summary:hover { background: var(--bg); }
+details.deep-dive > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.deep-body { padding: 10px 16px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.deep-body > :first-child { margin-top: 0; }
+.deep-body > :last-child { margin-bottom: 0; }
+.deep-body pre { margin: 0; }
