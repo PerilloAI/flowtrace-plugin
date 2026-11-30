@@ -1,7 +1,7 @@
 {
   "name": "flowtrace",
-  "version": "0.21.0",
-  "description": "Plan a change before any code, well enough to steer it, and explain one to someone who has never seen it. plan-flows reads the code the change touches, researches how it is best done, and draws the plan as a storyboard: every step in order, each with a picture, the gist, how it works and the trade-off made there; during the build the page shows each step's result beside what was promised. plan-check then questions the approved plan; explain teaches how something works or asks you to choose, with one worked example traced through today and after.",
+  "version": "0.24.0",
+  "description": "Build a deep, predictive mental model of code, concepts and changes before approving or building. plan-flows researches established practices and plans a change as guided sequential lessons in build order — each with high-cohesion causal explanations, interactive impact diagrams (showing what impacts what), standalone step-by-step walkthrough cards, contrasting worked examples, collapsible deep dives, inline term definitions, trade-offs, cases, and an inline quiz with mechanistic misconception feedback and retry until right, then tracks live observed results during the build. plan-check tests the approved plan's premises, diagrams, and edge cases before coding. explain teaches how something works or prepares a decision in genuine depth through sequential lessons, interactive impact diagrams, contrasting examples, deep dives, and inline quizzes before asking you to choose. verbose-explain (backed by verbose-teaching.md and page.mjs --verbose) removes length, paragraph, frame, and diagram ceilings for comprehensive mastery and explicit alternatives and trade-offs without filler.",
   "author": {
     "name": "Perillo"
   },
@@ -12,13 +12,14 @@
     "planning",
     "plan",
     "flows",
-    "explain"
+    "explain",
+    "verbose-explain"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Flowtrace",
-    "shortDescription": "Plan a change before any code, explain how code works",
-    "longDescription": "plan-flows reads the code a change touches (the functions it edits, what calls them and the tests that run them), researches how it is best done, and draws the plan as a storyboard: every step in order, each with a picture, the gist, how it works and the trade-off made there. It asks only what you alone can decide, at the step each question belongs to, and during the build shows each step's result beside what the plan promised. plan-check then has a fresh subagent look for the edge cases and gaps the approved plan leaves, and asks you each one. explain teaches how something works or asks you to choose, with one worked example traced through today and after, and has a fresh subagent read the page cold. No skill commits or switches branches.",
+    "shortDescription": "Learn how code works in depth with causal impact diagrams, contrasting examples, and quizzes",
+    "longDescription": "plan-flows reads the code a change touches, researches how it is best done, and draws the plan as guided sequential lessons in build order: each step has a picture, gist, high-cohesion causal explanation, interactive impact diagram (showing what impacts what), standalone frame-by-frame walkthrough cards with inline term definitions, contrasting worked examples, collapsible deep dives, the trade-off made there, before/after cases, and an inline quiz with mechanistic misconception feedback and retry until right. During the build the page shows observed results beside what was promised and stops when they differ. plan-check has a fresh subagent verify premises, diagrams, and edge cases before coding starts. explain teaches how something works or prepares a choice in genuine depth through sequential lessons, interactive impact diagrams, contrasting examples, collapsible deep dives, and inline quizzes before asking you to decide. verbose-explain (backed by verbose-teaching.md and page.mjs --verbose) removes length, paragraph, frame, and diagram ceilings to deliver comprehensive mastery, competing alternatives, crossover thresholds, and hidden trade-offs without filler or padding. No skill commits or switches branches.",
     "developerName": "Perillo",
     "category": "Developer Tools",
     "capabilities": [
@@ -28,7 +29,8 @@
     "defaultPrompt": [
       "Plan this change with plan-flows before writing any code.",
       "Run plan-check on the approved plan.",
-      "Explain how this works with explain."
+      "Explain how this works with explain.",
+      "Give me a comprehensive, limit-free explanation with full trade-offs using verbose-explain."
     ]
   }
 }

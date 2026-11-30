@@ -146,6 +146,26 @@
               { "text": "Page by page, the words go back to Sam", "result": "ok" }
             ]
           }
+        },
+        {
+          "diagram": {
+            "title": "What impacts readable text output",
+            "about": "Click or hover any node to see what feeds into it and what breaks downstream if it is missing.",
+            "direction": "LR",
+            "nodes": [
+              { "id": "pdf", "label": "PDF bytes", "detail": "invoice-1042.pdf (48 KB)", "kind": "input" },
+              { "id": "xref", "label": "Index + Page tree", "detail": "startxref → /Root → /Pages", "kind": "process", "mark": "+" },
+              { "id": "tounicode", "label": "Font letter table", "detail": "ToUnicode map (missing in 2% of invoices)", "kind": "store" },
+              { "id": "letters", "label": "Positioned letters", "detail": "1,210 (char, x, y, width) records", "kind": "process", "mark": "+" },
+              { "id": "order", "label": "Reading-order words", "detail": "Lines & columns reconstructed", "kind": "outcome", "mark": "+" }
+            ],
+            "edges": [
+              { "from": "pdf", "to": "xref", "label": "read from EOF", "impact": "flow" },
+              { "from": "xref", "to": "letters", "label": "hands on each page stream", "impact": "triggers" },
+              { "from": "tounicode", "to": "letters", "label": "missing table turns glyphs to ▯", "impact": "controls" },
+              { "from": "letters", "to": "order", "label": "(x, y) gaps group words & lines", "impact": "ok" }
+            ]
+          }
         }
       ]
     },
@@ -160,6 +180,9 @@
             "caption": "Invoice 1042 as Sam sees it: one page.",
             "gist": "A PDF keeps an index of its parts at its very end. This step reads that index and finds each page, the least that runs from one end to the other.",
             "how": {
+              "explain": [
+                "Because PDF editors append incremental saves to the end of the file without rewriting earlier bytes, an opener must always start at `%%EOF` and follow `startxref` backward into the newest index. Reading forward from byte 0 would pick up stale deleted pages."
+              ],
               "frames": [
                 {
                   "part": "The file's last lines",
@@ -246,6 +269,42 @@
               ]
             },
             "trade": { "chose": "An established PDF library to open the file", "over": "Reading the file's parts by hand", "because": "Its index, packing and damaged-file cases are many and well handled there", "costs": "A library for the project to keep up to date" },
+            "deep": [
+              {
+                "title": "How incremental saves chain old and new indexes",
+                "content": [
+                  { "p": "When a PDF is edited and re-saved, the writer appends only the changed objects plus a new cross-reference table pointing back to the old table via `/Prev`. The library reads the newest `startxref` first and falls back through `/Prev` only for untouched objects." }
+                ]
+              }
+            ],
+            "quiz": {
+              "question": "Invoice 1042 was edited and saved again, so it has an old index at byte 12,000 and a new index at byte 48,210 (`startxref 48210`). Which index does the opener read first?",
+              "shows": {
+                "html": [
+                  "<table>",
+                  "<tr><th>Byte</th><th>In the file</th></tr>",
+                  "<tr><td>12,000</td><td>Old index (before the edit)</td></tr>",
+                  "<tr><td>48,210</td><td>New index (`/Prev 12000`)</td></tr>",
+                  "<tr><td>48,297</td><td><code>startxref 48210</code> · <code>%%EOF</code></td></tr>",
+                  "</table>"
+                ]
+              },
+              "options": [
+                {
+                  "text": "The old index at byte 12,000, because it sits earlier in the file",
+                  "why": "A PDF reader jumps to `%%EOF` at the end of the file, not the top, so `startxref` sends it to 48,210 first."
+                },
+                {
+                  "text": "The new index at byte 48,210, because `startxref` at the end points there",
+                  "why": "Reading from the end finds `startxref 48210` first; the newest index wins and `/Prev` only fills in unchanged parts."
+                },
+                {
+                  "text": "Neither — the library always scans the whole file from byte 0",
+                  "why": "Full-file scanning is only a fallback when the index is damaged; intact files jump straight to `startxref`."
+                }
+              ],
+              "answer": "B"
+            },
             "see": "invoice-1042.pdf · 1 page"
           }
         },
@@ -279,16 +338,16 @@
                       "<div>BT</div>",
                       "<div>/F1 11 Tf</div>",
                       "<div>412 704 Td</div>",
-                      "<div><span style=\"background: var(--ok-soft)\">&lt;112A&gt; Tj</span></div>",
+                      "<div><span style=\"background: var(--ok-soft)\">&lt;112A&gt; Tj</span> <span style=\"color: var(--muted)\">(hex 11 = 17, 2A = 42)</span></div>",
                       "<div>ET</div>",
                       "</div>"
                     ]
                   },
-                  "text": "Unpacked, they are short commands, each written after its values.",
+                  "text": "Unpacked, they are short commands written after their values, with shape numbers in base-16 hex.",
                   "notes": [
-                    "`BT` … `ET` start and end a run of text. `/F1 11 Tf` picks font F1 at 11 points.",
+                    "`BT` … `ET` start and end a text run. `/F1 11 Tf` picks font F1 at 11 points.",
                     "`412 704 Td` moves to 412 across, 704 up from the bottom. `Tm` sets the place outright.",
-                    "`Tj` draws shapes, given as numbers: `<112A>` is shapes 17 and 42. `TJ` also nudges them sideways."
+                    "`Tj` draws shapes by hex number: `11` is 17 (1×16+1) and `2A` is 42 (2×16+10)."
                   ]
                 },
                 {
@@ -302,23 +361,23 @@
                       "</table>"
                     ]
                   },
-                  "text": "The font's letter table turns each number into a letter: 17 is T, 42 is o."
+                  "text": "The font's letter table turns each shape number into a letter: 17 is T, 42 is o."
                 },
                 {
                   "part": "Where each sits",
                   "shows": {
                     "html": [
                       "<table>",
-                      "<tr><th>Letter</th><th>Across</th><th>Down</th></tr>",
-                      "<tr><td>T</td><td>412</td><td>88</td></tr>",
-                      "<tr><td>o</td><td>419</td><td>88</td></tr>",
+                      "<tr><th>Letter</th><th>Across</th><th>Down (792 − up)</th></tr>",
+                      "<tr><td>T</td><td>412</td><td>88 (792 − 704)</td></tr>",
+                      "<tr><td>o</td><td>419</td><td>88 (792 − 704)</td></tr>",
                       "</table>"
                     ]
                   },
-                  "text": "Each letter is kept with its place. The next one starts further right, by the shape's width times the size.",
+                  "text": "Each letter is kept with its position from the top-left corner of the 792-point page.",
                   "notes": [
-                    "A PDF measures in points, 72 to an inch, up from the bottom-left corner.",
-                    "This step turns that into down from the top, so later steps read top to bottom: 704 up is 88 down here."
+                    "A US Letter PDF page is 792 points tall (11 in × 72 pt/in), measured up from the bottom-left.",
+                    "Subtracting from 792 flips coordinates to top-down (792 − 704 = 88) for reading order."
                   ]
                 }
               ],
@@ -361,6 +420,34 @@
                 ]
               }
             ],
+            "quiz": {
+              "question": "On a 792-point-tall page, `412 704 Td` places shape 17 (`T` in font F1's letter table). Why can't this step read words by simply searching the raw PDF bytes for `Total`?",
+              "shows": {
+                "html": [
+                  "<table>",
+                  "<tr><th>Stage</th><th>What is in invoice-1042.pdf</th></tr>",
+                  "<tr><td>Raw file</td><td><code>x\\x9c\\xb5\\x92…</code> (FlateDecode packed)</td></tr>",
+                  "<tr><td>Unpacked</td><td><code>&lt;112A&gt; Tj</code> (shape numbers 17, 42)</td></tr>",
+                  "<tr><td>After letter table</td><td><code>T</code> at (412, 88), <code>o</code> at (419, 88)</td></tr>",
+                  "</table>"
+                ]
+              },
+              "options": [
+                {
+                  "text": "Because the drawing steps are packed and store shape numbers, not plain text",
+                  "why": "Both FlateDecode packing and custom shape numbers hide the characters until unpacked and mapped via the font's letter table."
+                },
+                {
+                  "text": "Because PDF coordinates count up from the bottom instead of down from the top",
+                  "why": "Flipping y-coordinates affects reading order later, not whether the ASCII word `Total` exists in the raw bytes."
+                },
+                {
+                  "text": "Because invoice-1042.pdf is a scanned photo with no shapes at all",
+                  "why": "Invoice 1042 is software-made and holds 1,210 shapes; only scanned receipts like receipt-77.pdf lack shapes."
+                }
+              ],
+              "answer": "A"
+            },
             "see": "1,210 letters on invoice 1042, each in its place, matching the page by eye"
           }
         },
@@ -404,15 +491,15 @@
                   "shows": {
                     "html": [
                       "<table>",
-                      "<tr><th>Gap</th><th>Wide</th><th></th></tr>",
-                      "<tr><td>a → l</td><td>0.4</td><td>same word</td></tr>",
-                      "<tr><td>l → $</td><td>6.1</td><td><span style=\"background: var(--ok-soft)\">new word</span></td></tr>",
+                      "<tr><th>Gap</th><th>Wide</th><th>Threshold (⅓ of 5.5 = 1.8)</th></tr>",
+                      "<tr><td>a → l</td><td>0.4</td><td>0.4 &lt; 1.8 · same word</td></tr>",
+                      "<tr><td>l → $</td><td>6.1</td><td><span style=\"background: var(--ok-soft)\">6.1 &gt; 1.8 · new word</span></td></tr>",
                       "</table>"
                     ]
                   },
                   "text": "Along the line, sorted by where each letter starts, a gap wider than a third of a letter's width starts a new word.",
                   "notes": [
-                    "A letter here is about 5.5 wide, so the line is drawn at 1.8."
+                    "A letter here is 5.5 points wide, so ⅓ of 5.5 puts the space cut-off at 1.8 points."
                   ]
                 },
                 {
@@ -467,6 +554,33 @@
                 ]
               }
             ],
+            "quiz": {
+              "question": "On a 10-point-tall line, letters `T`–`l` sit at baseline 88.0, and a footnote digit `1` sits raised at baseline 84.0 (4.0 points higher). With the 1/5-height rule (2.0 points), where does `1` land?",
+              "shows": {
+                "html": [
+                  "<table>",
+                  "<tr><th>Letter</th><th>Baseline</th><th>Difference from 88.0</th><th>Same-line limit (⅕ of 10 = 2.0)</th></tr>",
+                  "<tr><td>Total</td><td>88.0</td><td>0.0</td><td>0.0 &lt; 2.0</td></tr>",
+                  "<tr><td>¹ (raised)</td><td>84.0</td><td>4.0</td><td>4.0 &gt; 2.0</td></tr>",
+                  "</table>"
+                ]
+              },
+              "options": [
+                {
+                  "text": "Merged onto the `Total` line right after `l`",
+                  "why": "A 4.0-point baseline difference is larger than the 2.0-point limit (⅕ of 10), so it does not stay on the 88.0 line."
+                },
+                {
+                  "text": "Dropped silently because it is raised",
+                  "why": "Nothing drops raised letters; sorting by baseline simply groups them into a separate line."
+                },
+                {
+                  "text": "Placed on its own line above `Total`",
+                  "why": "Baseline 84.0 is more than 2.0 points above 88.0, so sorting top-to-bottom puts `1` on a separate earlier line."
+                }
+              ],
+              "answer": "C"
+            },
             "see": "Total $1,284.50 on one line"
           }
         },
@@ -506,7 +620,7 @@
                   },
                   "text": "The stretch with no letters is the empty strip. Split each line there, and read the left side top to bottom, then the right.",
                   "notes": [
-                    "With no strip, the page is one column and step 3's order stands."
+                    "With no strip, the page is one column and normal top-to-bottom line order stands."
                   ]
                 },
                 {
@@ -586,6 +700,33 @@
                 ]
               }
             ],
+            "quiz": {
+              "question": "A 20-line two-column page has one wide title \"Hill Street News\" crossing the center gap (1 line of 20 = 5%, under 1 in 10). What does the empty-strip cut do to that title?",
+              "shows": {
+                "html": [
+                  "<table>",
+                  "<tr><th>Check</th><th>Page value</th><th>Rule</th></tr>",
+                  "<tr><td>Center gap width</td><td>3 letters wide</td><td>≥ 2 letters wide</td></tr>",
+                  "<tr><td>Lines crossing gap</td><td>1 of 20 (5%)</td><td>&lt; 10% (still counts as empty strip)</td></tr>",
+                  "</table>"
+                ]
+              },
+              "options": [
+                {
+                  "text": "Refuses to split the page into columns because 1 line crosses the gap",
+                  "why": "The rule allows fewer than 1 line in 10 (10%) to cross the strip; 1 of 20 is 5%, so the strip still splits the page."
+                },
+                {
+                  "text": "Splits \"Hill Street News\" at the strip into a left piece and a right piece",
+                  "why": "Because 5% is under 10%, the empty strip still cuts vertically down the whole page — splitting any spanning headline."
+                },
+                {
+                  "text": "Reads the spanning title whole first, then splits only the columns below",
+                  "why": "That takes recursive horizontal-then-vertical cuts, which this step explicitly leaves to a later plan."
+                }
+              ],
+              "answer": "B"
+            },
             "see": "The newsletter's left column, then its right, each story whole"
           }
         },
@@ -620,9 +761,9 @@
                       "</div>"
                     ]
                   },
-                  "text": "Each shape's box is still known from step 2, so the line keeps its order, with a gap of the right width.",
+                  "text": "Each unnamed shape still carries its x/y box from the page's drawing steps, so the line keeps its order and spacing.",
                   "notes": [
-                    "Each unnamed shape is kept with its place and marked as unnamed. What Sam sees for it is question 1."
+                    "Each unnamed shape is kept with its position and marked unnamed. What Sam sees for it is question 1."
                   ]
                 },
                 {
@@ -709,6 +850,33 @@
                 "why": "A missing word Sam can see is one Sam can check on the invoice itself; one left out silently looks like a whole line."
               }
             ],
+            "quiz": {
+              "question": "Invoice 2207 prints `Delivery` in subset font `ABCDEF+Helvetica` (no letter table) and `$164.50` in font F1 (has letter table). Under the recommended option, what does Sam see?",
+              "shows": {
+                "html": [
+                  "<table>",
+                  "<tr><th>Text on page</th><th>Font</th><th>Has letter table?</th></tr>",
+                  "<tr><td>Delivery (8 shapes)</td><td>ABCDEF+Helvetica (F3)</td><td>No</td></tr>",
+                  "<tr><td>$164.50</td><td>F1</td><td>Yes</td></tr>",
+                  "</table>"
+                ]
+              },
+              "options": [
+                {
+                  "text": "Eight boxes before `$164.50`, with a note naming font F3",
+                  "why": "Unnamed shapes keep their position as `▯` boxes with the font noted, while `$164.50` in font F1 still reads normally."
+                },
+                {
+                  "text": "Nothing at all for the whole page because font F3 has no letter table",
+                  "why": "A missing letter table affects only shapes drawn in that font; shapes in font F1 still map cleanly to `$164.50`."
+                },
+                {
+                  "text": "The word `Delivery` recovered automatically by reading its image pixels",
+                  "why": "Reading shapes back as pictures (OCR) is deferred to the later plan for scanned pages, not done in this step."
+                }
+              ],
+              "answer": "A"
+            },
             "see": "▯▯▯▯▯▯▯▯ $164.50 (font F3) on invoice 2207"
           }
         }

@@ -7,6 +7,7 @@ const HTML = ["div", "span", "p", "b", "strong", "i", "em", "u", "s", "small", "
   "figure", "figcaption", "h4", "h5", "h6"];
 const SVG = ["svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "defs", "marker", "lineargradient",
   "radialgradient", "stop", "clippath", "mask", "pattern", "symbol", "title", "desc"];
+const SVG_DEFS_ID = new Set(["marker", "lineargradient", "radialgradient", "clippath", "mask", "pattern", "symbol"]);
 const DRAWS = new Set([...HTML, ...SVG]);
 // Tags with no closing tag, those a picture may hold and those it may not, so a refused one is refused once.
 const VOID = new Set(["br", "hr", "wbr", "col", "img", "source", "input", "meta", "link", "base", "embed"]);
@@ -68,10 +69,11 @@ export function pictureProblems(lines) {
       for (const [, attr, value = ""] of attrs.matchAll(ATTR)) {
         const key = attr.toLowerCase();
         const words = value.replace(/^["']|["']$/g, "");
-        if (key === "id") say(i, "a picture holds no `id`: the page's links find their places by id");
+        if (key === "id" && !SVG_DEFS_ID.has(name)) say(i, "a picture holds no `id`: the page's links find their places by id");
         else if (key.startsWith("on")) say(i, `a picture holds no \`${attr}\`: it runs code`);
         else if (LOADS.has(key)) say(i, `a picture holds no \`${attr}\`: it links or loads elsewhere, and links stay in the step's words`);
-        else if (key === "style" && /url\s*\(|@import|expression\s*\(|image-set/i.test(words)) say(i, "a picture's `style` loads nothing from elsewhere");
+        else if (key === "style" && /(?:url\s*\(\s*['"]?(?!#)|@import|expression\s*\(|image-set)/i.test(words)) say(i, "a picture's `style` loads nothing from elsewhere");
+        else if (key !== "style" && /url\s*\(\s*['"]?(?!#)/i.test(words)) say(i, `a picture's \`${attr}\` loads nothing from elsewhere`);
       }
       if (!selfClosing && !VOID.has(name)) open.push({ name, raw, at: i });
     }

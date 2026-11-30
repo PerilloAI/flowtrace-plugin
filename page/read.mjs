@@ -1,6 +1,7 @@
 // Reads a page's data file (JSON, as blocks.md gives it) into its title, sections, blocks and boxes, refusing any key
 // or shape blocks.md doesn't give, with the line to fix. Nothing here reads the code or draws HTML: check.mjs judges
 // what this reads, render.mjs draws it.
+import { DIRECTIONS, EDGE_IMPACTS, GROUP_TONES, NODE_KINDS } from "./diagram.mjs";
 import { PageError, readJson } from "./json.mjs";
 
 export { PageError };
@@ -9,6 +10,7 @@ const KEYWORDS = ["Starts", "Step", "Check", "Only if", "Repeats", "Tries", "Ret
 const QUESTION_KEYWORDS = ["Check", "Only if", "Repeats", "Tries"];
 const END_KEYWORDS = ["Returns", "Raises", "Exits", "Finishes"];
 const MARKS = ["+", "~", "-"];
+const EXAMPLE_KINDS = ["typical", "contrast", "edge", "counter"];
 
 export function slug(text) {
   return text.toLowerCase().replace(/[`*_]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 80);
@@ -18,13 +20,30 @@ export function slug(text) {
 export const HOW = ["chose", "said", "rule", "claude"];
 // Where a plan's build stands at a step: being built, done, or stopped for the author.
 export const STATES = ["now", "done", "stopped"];
-// What a step's "how" may hold: its words, and charts that follow the example through it.
-// What a step's "how" may hold beside its drawing: forms a reader can scan, never a paragraph.
-const MORE_ITEMS = ["list", "numbered", "table", "chart"];
+// What a lesson/step's "more" or "deep" panels may hold: prose, lists, tables, real code excerpts, charts, and diagrams.
+const MORE_ITEMS = ["p", "list", "numbered", "table", "code", "chart", "diagram"];
+const DEEP_ITEMS = ["p", "list", "numbered", "table", "code", "chart", "diagram"];
 
-// Every item of a page, a plan's steps followed by what each holds (its how, its cases, its choices), in page order.
+// Every item of a page, a plan's steps or an explanation's lessons followed by what each holds, in page order.
 export function allNodes(doc) {
-  return [...doc.intro, ...doc.sections.flatMap((s) => s.nodes)].flatMap((n) => (n.kind === "step" ? [n, ...n.how, ...n.cases, ...n.choices] : [n]));
+  const walk = (nodes) => nodes.flatMap((n) => {
+    if (n.kind === "step") {
+      const deepNodes = (n.deep ?? []).flatMap((d) => walk(d.content));
+      return [n, ...n.how, ...n.cases, ...n.choices, ...deepNodes, n.quiz];
+    }
+    if (n.kind === "lesson") {
+      const parts = [
+        ...(n.diagram ? [n.diagram] : []),
+        ...n.walkthrough,
+        ...(n.examples ? [n.examples] : []),
+        ...n.more,
+      ];
+      const deepNodes = (n.deep ?? []).flatMap((d) => walk(d.content));
+      return [n, ...parts, ...n.cases, ...n.choices, ...deepNodes, n.quiz];
+    }
+    return [n];
+  });
+  return walk([...doc.intro, ...doc.sections.flatMap((s) => s.nodes)]);
 }
 
 // The strict reader every page's data shares: an object with only the keys given, each of its type, and a list, each
@@ -65,7 +84,7 @@ export function readDocument(text) {
   const { value, lineOf } = readJson(text);
   const { fail, where, shape, list } = reader(lineOf);
 
-  shape(value, [], { title: "string", approved: "string?", reviewPage: "string?", build: "array?", told: "object?", about: "string?", pictures: "object?", intro: "array?", sections: "array" });
+  shape(value, [], { title: "string", approved: "string?", reviewPage: "string?", build: "array?", about: "string?", pictures: "object?", intro: "array?", sections: "array" });
   // The pictures drawn once at the top of the file, each by its name, for the steps that show them with "use".
   const pictures = new Map(Object.entries(value.pictures ?? {}).map(([name, v]) => {
     const p = ["pictures", name];
@@ -146,6 +165,125 @@ export function readDocument(text) {
     return { items: steps(v.steps, [...path, "steps"]) };
   };
 
+  // Walkthrough visuals inside a lesson or plan step: frame-by-frame cards ("frames"), a branching flowchart ("chart"),
+  // and/or an interactive causal/impact diagram ("diagram"). They can be combined freely; at least one is required.
+  const parseWalkthrough = (v, path, ownerLabel) => {
+    if (!v.frames && !v.chart && !v.diagram) {
+      fail(path, `${ownerLabel} needs at least one visual walkthrough: "frames", "chart", or "diagram"`);
+    }
+    const framesBlock = v.frames
+      ? {
+        type: "block", kind: "chart", strip: true, line: lineOf([...path, "frames"]), title: null, about: null,
+        chart: { items: list(v.frames, [...path, "frames"], (x, p) => {
+          const f = shape(x, p, { text: "string", part: "string?", shows: "object", notes: "strings?" });
+          const box = step({ text: f.text, shows: f.shows, ...(f.part ? { part: f.part } : {}) }, p);
+          return {
+            ...box,
+            notes: f.notes ?? [],
+            notesLine: lineOf([...p, "notes"]),
+            source: JSON.stringify({ ...f, ...(box.shows?.use ? { shows: { use: box.shows.use, html: box.shows.html, from: box.shows.from } } : {}) }),
+          };
+        }) },
+      }
+      : null;
+    const chartBlock = v.chart
+      ? { type: "block", kind: "chart", strip: false, line: lineOf([...path, "chart"]), ...BLOCKS.chart(v.chart, [...path, "chart"]) }
+      : null;
+    const diagramBlock = v.diagram
+      ? { type: "block", kind: "diagram", line: lineOf([...path, "diagram"]), ...BLOCKS.diagram(v.diagram, [...path, "diagram"]) }
+      : null;
+    const walkthrough = [framesBlock, chartBlock].filter(Boolean);
+    return { framesBlock, chartBlock, diagramBlock, walkthrough };
+  };
+
+  const parseDecides = (v, path) => list(v, path, (x, p) => ({ ...shape(x, p, { number: "string", decides: "string" }), line: lineOf(p) }));
+
+  // Contrasting / varied worked examples: concrete inputs, step-by-step traces, outcomes, and explicit takeaways.
+  const parseExamplesData = (v, path) => {
+    const items = list(v, path, (ex, p) => {
+      shape(ex, p, { title: "string", kind: "string?", input: "string", shows: "object?", trace: "strings", outcome: "string", result: "string?", takeaway: "string" });
+      if (ex.kind && !EXAMPLE_KINDS.includes(ex.kind)) fail([...p, "kind"], `"kind" is one of ${EXAMPLE_KINDS.map((k) => `"${k}"`).join(", ")}`);
+      if (ex.result && !["ok", "bad"].includes(ex.result)) fail([...p, "result"], '"result" is "ok" (✓) or "bad" (✗)');
+      if (!ex.trace.length) fail([...p, "trace"], '"trace" needs at least one concrete step');
+      const shows = ex.shows ? picture(ex.shows, [...p, "shows"]) : null;
+      return {
+        title: ex.title,
+        kind: ex.kind ?? "typical",
+        input: ex.input,
+        shows,
+        trace: ex.trace,
+        traceLine: lineOf([...p, "trace"]),
+        outcome: ex.outcome,
+        outcomeLine: lineOf([...p, "outcome"]),
+        result: ex.result ?? null,
+        takeaway: ex.takeaway,
+        takeawayLine: lineOf([...p, "takeaway"]),
+        line: lineOf(p),
+        source: JSON.stringify({ ...ex, ...(shows?.use ? { shows: { use: shows.use, html: shows.html, from: shows.from } } : {}) }),
+      };
+    });
+    if (!items.length) fail(path, '"examples" needs at least one example');
+    return { items, source: JSON.stringify(items.map((i) => i.source)) };
+  };
+
+  const parseMore = (v, path) => list(v, path, (x, p) => {
+    const [only, ...rest] = Object.keys(x ?? {});
+    if (!only || rest.length || !MORE_ITEMS.includes(only)) fail(p, `each item of "more" is one of ${MORE_ITEMS.map((t) => `{ "${t}": … }`).join(", ")}`);
+    return node(x, p);
+  });
+
+  // Progressive-disclosure "Go deeper" panels: real code excerpts, derivations, edge tables, and secondary diagrams.
+  const parseDeep = (v, path) => list(v, path, (d, p) => {
+    shape(d, p, { title: "string", content: "array" });
+    if (!d.content.length) fail([...p, "content"], 'a "deep" panel needs at least one item in "content"');
+    const content = list(d.content, [...p, "content"], (item, ip) => {
+      const [only, ...rest] = Object.keys(item ?? {});
+      if (!only || rest.length || !DEEP_ITEMS.includes(only)) fail(ip, `each item of "deep" content is one of ${DEEP_ITEMS.map((t) => `{ "${t}": … }`).join(", ")}`);
+      return node(item, ip);
+    });
+    return { title: d.title, content, line: lineOf(p), source: JSON.stringify(d) };
+  });
+
+  // An inline quiz at the end of a lesson or plan step: standalone scenario ("shows" or "steps"), 3 options each with
+  // misconception-specific "why" feedback, and the right option's letter.
+  const parseQuiz = (v, path) => {
+    shape(v, path, { question: "string", shows: "object?", steps: "array?", options: "array", answer: "string" });
+    if (Boolean(v.shows) === Boolean(v.steps)) fail(path, 'a quiz shows its scenario as "shows" (a picture) or "steps" (a chart), and never both');
+    const right = "ABC".indexOf(v.answer);
+    if (v.answer.length !== 1 || right < 0 || right >= v.options.length) fail([...path, "answer"], '"answer" is the right option\'s letter: "A", "B" or "C"');
+    const shows = v.shows ? picture(v.shows, [...path, "shows"]) : null;
+    const scenarioSteps = v.steps ? steps(v.steps, [...path, "steps"]) : null;
+    const options = list(v.options, [...path, "options"], (o, p) => {
+      shape(o, p, { text: "string", why: "string", shows: "object?", steps: "array?" });
+      if (o.shows && o.steps) fail(p, 'a quiz option takes "shows" or "steps", not both');
+      return {
+        text: o.text,
+        why: o.why,
+        whyLine: lineOf([...p, "why"]),
+        line: lineOf(p),
+        shows: o.shows ? picture(o.shows, [...p, "shows"]) : null,
+        items: o.steps ? steps(o.steps, [...p, "steps"]) : null,
+      };
+    });
+    return {
+      type: "block",
+      kind: "quiz",
+      line: lineOf(path),
+      question: v.question,
+      shows,
+      case: scenarioSteps,
+      options: options.map((o, k) => ({ ...o, right: k === right })),
+      source: JSON.stringify({
+        ...v,
+        ...(shows?.use ? { shows: { use: shows.use, html: shows.html, from: shows.from } } : {}),
+        options: options.map((o, k) => ({
+          ...v.options[k],
+          ...(o.shows?.use ? { shows: { use: o.shows.use, html: o.shows.html, from: o.shows.from } } : {}),
+        })),
+      }),
+    };
+  };
+
   const PROSE = {
     p: (v, path) => {
       if (typeof v !== "string" || !v.trim()) fail(path, '"p" is a paragraph, as text in quotes');
@@ -194,17 +332,31 @@ export function readDocument(text) {
       shape(v, path, { title: "string?", about: "string?", steps: "array?", columns: "array?" });
       return { title: v.title ?? null, about: v.about ?? null, chart: chart(v, path) };
     },
-    question: (v, path) => {
-      shape(v, path, { question: "string", steps: "array", options: "array", answer: "string", read: "string?", why: "string" });
-      const right = "ABC".indexOf(v.answer);
-      if (v.answer.length !== 1 || right < 0 || right >= v.options.length) fail([...path, "answer"], '"answer" is the right option\'s letter: "A", "B" or "C"');
-      // The question's case, charted up to the step it asks about, and each option charted on from there.
-      const options = list(v.options, [...path, "options"], (o, p) => {
-        shape(o, p, { text: "string", steps: "array" });
-        return { text: o.text, line: lineOf(p), items: steps(o.steps, [...p, "steps"]) };
+    // Interactive causal, dependency, or spatial architecture diagram rendered deterministically to SVG.
+    diagram: (v, path) => {
+      shape(v, path, { title: "string?", about: "string?", direction: "string?", groups: "array?", nodes: "array", edges: "array" });
+      if (v.direction && !DIRECTIONS.includes(v.direction)) fail([...path, "direction"], `"direction" is ${DIRECTIONS.map((d) => `"${d}"`).join(" or ")}`);
+      const groups = v.groups
+        ? list(v.groups, [...path, "groups"], (g, p) => {
+          shape(g, p, { id: "string", label: "string", parent: "string?", tone: "string?" });
+          if (g.tone && !GROUP_TONES.includes(g.tone)) fail([...p, "tone"], `"tone" is one of ${GROUP_TONES.map((k) => `"${k}"`).join(", ")}`);
+          return { id: g.id, label: g.label, parent: g.parent ?? null, tone: g.tone ?? "neutral", line: lineOf(p) };
+        })
+        : [];
+      const nodes = list(v.nodes, [...path, "nodes"], (n, p) => {
+        shape(n, p, { id: "string", label: "string", detail: "string?", kind: "string?", group: "string?", mark: "string?" });
+        if (n.kind && !NODE_KINDS.includes(n.kind)) fail([...p, "kind"], `"kind" is one of ${NODE_KINDS.map((k) => `"${k}"`).join(", ")}`);
+        if (n.mark && !MARKS.includes(n.mark)) fail([...p, "mark"], '"mark" is "+" (new), "~" (changed) or "-" (removed); leave it out for a node that exists');
+        return { id: n.id, label: n.label, detail: n.detail ?? null, kind: n.kind ?? "process", group: n.group ?? null, mark: n.mark ?? null, line: lineOf(p) };
       });
-      return { question: v.question, case: steps(v.steps, [...path, "steps"]), options: options.map((o, k) => ({ ...o, right: k === right })), read: v.read ?? null, why: v.why, source: v.source ?? null };
+      const edges = list(v.edges, [...path, "edges"], (e, p) => {
+        shape(e, p, { from: "string", to: "string", label: "string?", impact: "string?" });
+        if (e.impact && !EDGE_IMPACTS.includes(e.impact)) fail([...p, "impact"], `"impact" is one of ${EDGE_IMPACTS.map((k) => `"${k}"`).join(", ")}`);
+        return { from: e.from, to: e.to, label: e.label ?? null, impact: e.impact ?? "flow", line: lineOf(p) };
+      });
+      return { title: v.title ?? null, about: v.about ?? null, direction: v.direction ?? "LR", groups, nodes, edges, source: JSON.stringify(v) };
     },
+    examples: (v, path) => parseExamplesData(v, path),
     choice: (v, path) => {
       shape(v, path, { number: "number?", question: "string", today: "array?", recommended: "string", alternatives: "strings", options: "array", why: "string", decides: "string?" });
       const columns = list(v.options, [...path, "options"], (o) => o);
@@ -234,6 +386,31 @@ export function readDocument(text) {
       if (v.mark && !["+", "-"].includes(v.mark)) fail([...path, "mark"], 'a whole flow is marked "+" (new) or "-" (removed)');
       return { name: v.name, nameMark: v.mark ?? " ", items: steps(v.steps, [...path, "steps"], { mark: v.mark }) };
     },
+    // One sequential lesson on an explanation page: gist, mechanistic explanation prose ("explain"), causal impact
+    // diagram ("diagram"), standalone frames and/or branching chart, contrasting examples ("examples"), levers/breaks,
+    // cases, collapsible "deep" dives, optional choices, and an inline quiz right at the end.
+    lesson: (v, path) => {
+      shape(v, path, {
+        title: "string", label: "string?", gist: "string", explain: "strings?",
+        diagram: "object?", frames: "array?", chart: "object?", examples: "array?",
+        decides: "array?", breaks: "string?", cases: "array?", more: "array?", deep: "array?", choices: "array?", quiz: "object",
+      });
+      const { framesBlock, chartBlock, diagramBlock, walkthrough } = parseWalkthrough(v, path, "a lesson");
+      const examples = v.examples ? { type: "block", kind: "examples", line: lineOf([...path, "examples"]), ...parseExamplesData(v.examples, [...path, "examples"]) } : null;
+      const decides = parseDecides(v.decides ?? [], [...path, "decides"]);
+      const more = v.more ? parseMore(v.more, [...path, "more"]) : [];
+      const deep = v.deep ? parseDeep(v.deep, [...path, "deep"]) : [];
+      const bare = (key, kind) => list(v[key] ?? [], [...path, key], (x, p) => ({ type: "block", kind, line: lineOf(p), ...BLOCKS[kind](x, p) }));
+      const quiz = parseQuiz(v.quiz, [...path, "quiz"]);
+      return {
+        title: v.title, label: v.label ?? null, gist: v.gist, gistLine: lineOf([...path, "gist"]),
+        explain: v.explain ?? [], explainLine: lineOf([...path, "explain"]),
+        diagram: diagramBlock, framesBlock, chartBlock, walkthrough, examples,
+        decides, breaks: v.breaks ?? null, breaksLine: lineOf([...path, "breaks"]),
+        cases: bare("cases", "case"), more, deep, choices: bare("choices", "choice"), quiz,
+        source: JSON.stringify({ ...v, diagram: undefined, frames: undefined, chart: undefined, examples: undefined, cases: undefined, more: undefined, deep: undefined, choices: undefined, quiz: undefined }),
+      };
+    },
     // A plan's whole change, in a few lines (plan-format.md, whole).
     whole: (v, path) => {
       shape(v, path, { problem: "string", gets: "string", shows: "object", for: "string", in: "string", out: "string", assumes: "string", unknown: "string?", asking: "string", map: "array?" });
@@ -244,41 +421,36 @@ export function readDocument(text) {
         source: JSON.stringify({ ...v, shows: shows.html }),
       };
     },
-    // One step of a plan's storyboard: its picture, its gist, how it works, the trade-off made there, the cases it makes
-    // come true, the questions that belong to it, and what the author will see when it works (plan-format.md, step).
+    // One step of a plan's storyboard: picture, gist, how it works (prose, impact diagram, frames/chart, contrasting
+    // examples, levers, breaks, more), optional collapsible deep dives, trade-off, cases, choices, inline quiz, and see.
     step: (v, path) => {
-      shape(v, path, { title: "string", label: "string?", shows: "object", caption: "string?", gist: "string", how: "object", trade: "object?", cases: "array?", choices: "array?", see: "string", unknown: "boolean?" });
+      shape(v, path, {
+        title: "string", label: "string?", shows: "object", caption: "string?", gist: "string",
+        how: "object", deep: "array?", trade: "object?", cases: "array?", choices: "array?", quiz: "object", see: "string", unknown: "boolean?",
+      });
       const shows = picture(v.shows, [...path, "shows"]);
       const trade = v.trade ? shape(v.trade, [...path, "trade"], { chose: "string", over: "string", because: "string", costs: "string" }) : null;
-      // How the step works, drawn: the example going through it frame by frame, each frame carrying its own notes, or as
-      // a chart when it branches; then the numbers that decide, where it goes wrong first, and any detail left, as lists,
-      // tables and charts. It holds no paragraph.
       const hp = [...path, "how"];
-      const h = shape(v.how, hp, { frames: "array?", chart: "object?", decides: "array?", breaks: "string", more: "array?" });
-      if (Boolean(h.frames) === Boolean(h.chart)) fail(hp, '"how" draws how the step works: as "frames", or as a "chart" when it branches, and never both');
-      const drawn = h.frames
-        ? {
-          type: "block", kind: "chart", strip: true, line: lineOf([...hp, "frames"]), title: null, about: null,
-          chart: { items: list(h.frames, [...hp, "frames"], (x, p) => {
-            const f = shape(x, p, { text: "string", part: "string?", shows: "object", notes: "strings?" });
-            return { ...step({ text: f.text, shows: f.shows, ...(f.part ? { part: f.part } : {}) }, p), notes: f.notes ?? [], notesLine: lineOf([...p, "notes"]), source: JSON.stringify(f) };
-          }) },
-        }
-        : { type: "block", kind: "chart", strip: false, line: lineOf([...hp, "chart"]), ...BLOCKS.chart(h.chart, [...hp, "chart"]) };
-      const decides = list(h.decides ?? [], [...hp, "decides"], (x, p) => ({ ...shape(x, p, { number: "string", decides: "string" }), line: lineOf(p) }));
-      const more = (h.more ?? []).map((x, k) => {
-        const p = [...hp, "more", k];
-        const [only, ...rest] = Object.keys(x ?? {});
-        if (!only || rest.length || !MORE_ITEMS.includes(only)) fail(p, `each item of a step's "more" is one of ${MORE_ITEMS.map((t) => `{ "${t}": … }`).join(", ")}: what a paragraph would say goes on the frame it belongs to, as its "notes"`);
-        return node(x, p);
+      const h = shape(v.how, hp, {
+        explain: "strings?", diagram: "object?", frames: "array?", chart: "object?", examples: "array?",
+        decides: "array?", breaks: "string", more: "array?",
       });
-      // A step's cases and choices are written bare, as the objects a case or a choice holds.
+      const { framesBlock, chartBlock, diagramBlock, walkthrough } = parseWalkthrough(h, hp, '"how"');
+      const examples = h.examples ? { type: "block", kind: "examples", line: lineOf([...hp, "examples"]), ...parseExamplesData(h.examples, [...hp, "examples"]) } : null;
+      const decides = parseDecides(h.decides ?? [], [...hp, "decides"]);
+      const more = h.more ? parseMore(h.more, [...hp, "more"]) : [];
+      const deep = v.deep ? parseDeep(v.deep, [...path, "deep"]) : [];
       const bare = (key, kind) => list(v[key] ?? [], [...path, key], (x, p) => ({ type: "block", kind, line: lineOf(p), ...BLOCKS[kind](x, p) }));
+      const quiz = parseQuiz(v.quiz, [...path, "quiz"]);
+      const howNodes = [...(diagramBlock ? [diagramBlock] : []), ...walkthrough, ...(examples ? [examples] : []), ...more];
       return {
         title: v.title, label: v.label ?? null, shows, caption: v.caption ?? null, gist: v.gist, gistLine: lineOf([...path, "gist"]),
-        how: [drawn, ...more], drawn, decides, breaks: h.breaks, breaksLine: lineOf([...hp, "breaks"]), more, trade, costsLine: lineOf([...path, "trade", "costs"]), cases: bare("cases", "case"), choices: bare("choices", "choice"),
+        explain: h.explain ?? [], explainLine: lineOf([...hp, "explain"]),
+        how: howNodes, diagram: diagramBlock, framesBlock, chartBlock, walkthrough, examples,
+        decides, breaks: h.breaks, breaksLine: lineOf([...hp, "breaks"]), more, deep, trade, costsLine: lineOf([...path, "trade", "costs"]),
+        cases: bare("cases", "case"), choices: bare("choices", "choice"), quiz,
         see: v.see, unknown: v.unknown === true,
-        source: JSON.stringify({ ...v, how: undefined, cases: undefined, choices: undefined, shows: shows.html }),
+        source: JSON.stringify({ ...v, how: undefined, deep: undefined, cases: undefined, choices: undefined, quiz: undefined, shows: shows.html }),
       };
     },
   };
@@ -297,15 +469,10 @@ export function readDocument(text) {
     const code = r.code ? list(r.code, [...p, "code"], (c, q) => ({ ...shape(c, q, { where: "string", name: "string?", does: "string" }), name: c.name ?? null, line: lineOf(q) })) : null;
     return { state: r.state, saw: r.saw ?? null, found: r.found ?? null, code, causes, line: lineOf(p) };
   }) : null;
-  // The author's account of what was built, once the build is done, and what it had right and missed.
-  const told = value.told ? (() => {
-    const t = shape(value.told, ["told"], { at: "string", said: "string", right: "strings?", missed: "strings?" });
-    return { at: t.at, said: t.said, right: t.right ?? [], missed: t.missed ?? [], atLine: lineOf(["told", "at"]), missedLine: lineOf(["told", "missed"]) };
-  })() : null;
 
   const doc = {
     title: value.title, titleLine: lineOf(["title"]), approved: value.approved ?? null, reviewPage: value.reviewPage ?? null, about: value.about ?? null,
-    build, buildLine: lineOf(["build"]), told, toldLine: lineOf(["told"]),
+    build, buildLine: lineOf(["build"]),
     pictures: [...pictures.values()],
     intro: value.intro ? list(value.intro, ["intro"], node) : [],
     sections: list(value.sections, ["sections"], (s, p) => {
@@ -317,8 +484,8 @@ export function readDocument(text) {
   return { doc, value };
 }
 
-// Gives every heading, subheading, step, chart, case, flow, choice, name and first [where] the id links reach it by, each
-// id once.
+// Gives every heading, subheading, lesson, step, quiz, chart, diagram, case, flow, choice, name and first [where]
+// the id links reach it by, each id once.
 function assignIds(doc) {
   const used = new Set();
   const unique = (id) => {
@@ -327,10 +494,12 @@ function assignIds(doc) {
     used.add(out);
     return out;
   };
-  const prefix = { case: "k", chart: "h" };
+  const prefix = { case: "k", chart: "h", diagram: "d" };
   for (const s of doc.sections) s.id = unique(s.id);
   const wheres = new Set();
   let steps = 0;
+  let lessons = 0;
+  let quizzes = 0;
   for (const node of allNodes(doc)) {
     if (node.type === "h3") node.id = unique(`h-${slug(node.text)}`);
     if (node.type !== "block") continue;
@@ -339,7 +508,17 @@ function assignIds(doc) {
       node.id = unique(`step-${steps}`);
       continue;
     }
-    if (node.title) node.id = unique(`${prefix[node.kind]}-${slug(node.title)}`);
+    if (node.kind === "lesson") {
+      node.number = ++lessons;
+      node.id = unique(`lesson-${lessons}`);
+      continue;
+    }
+    if (node.kind === "quiz") {
+      node.number = ++quizzes;
+      node.id = unique(`quiz-${quizzes}`);
+      continue;
+    }
+    if (node.title && prefix[node.kind]) node.id = unique(`${prefix[node.kind]}-${slug(node.title)}`);
     if (node.kind === "choice") node.id = unique(`q-${node.number ?? slug(node.question)}`);
     if (node.kind === "names") for (const row of node.rows) row.id = unique(`n-${slug(row.name)}`);
     if (node.kind === "flow") {

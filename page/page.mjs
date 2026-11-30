@@ -2,8 +2,8 @@
 /* global console, process */
 // Checks a page's data file and draws its page. The data is the only thing a skill writes; this draws the rest.
 //
-//   node page.mjs plan <docs/plans/change.json> [--out <page.html>] [--since <copy.json>] [--whole] [--name "<words>"]
-//   node page.mjs explain <explanation.json> [--out <page.html>] [--whole] [--name "<words>"]
+//   node page.mjs plan <docs/plans/change.json> [--out <page.html>] [--since <copy.json>] [--whole] [--verbose] [--name "<words>"]
+//   node page.mjs explain <explanation.json> [--out <page.html>] [--whole] [--verbose] [--name "<words>"]
 //   node page.mjs fingerprint <docs/plans/change.json>
 //   node page.mjs seen <docs/plans/change.json>
 //   node page.mjs now
@@ -11,8 +11,8 @@
 // The data is JSON, as blocks.md gives it. A plan is checked by every rule plan-format.md marks checked, its cases' existing steps' names looked up at the merge base
 // with the default branch. On any failure it prints each, naming its line, and exits 1 with nothing written. Otherwise
 // it writes the page (an HTML fragment, or with --whole a whole document) and prints one line of JSON: the page's
-// path, the fingerprint, and the counts: its cases, its questions, the minutes the whole page and the gist alone take to
-// read, and its steps. `seen` keeps a copy of the file as the author has read it, and every drawing after
+// path, the fingerprint, and the counts: its cases, its questions, its quizzes, the minutes the whole page and the gist
+// alone take to read, and its steps. `seen` keeps a copy of the file as the author has read it, and every drawing after
 // outlines what differs from that copy (--since names another copy).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -39,7 +39,7 @@ const flag = (name) => {
   return k < 0 ? null : rest[k + 1];
 };
 if (!["plan", "explain", "fingerprint", "seen"].includes(command) || !file) {
-  console.error("usage: page.mjs plan|explain|fingerprint|seen <file.json> [--out <page.html>] [--since <copy.json>] [--whole] [--name <words>], or page.mjs now");
+  console.error("usage: page.mjs plan|explain|fingerprint|seen <file.json> [--out <page.html>] [--since <copy.json>] [--whole] [--verbose] [--name <words>], or page.mjs now");
   process.exit(2);
 }
 
@@ -70,11 +70,11 @@ try {
   throw error;
 }
 
-// The fingerprint: the plan's data without "approved", "reviewPage", "build" and "told", one item a line, hashed as git
-// hashes a file. So it names the plan's words, whatever their spacing, and writing the build's progress or the author's
-// account of it changes nothing approved.
+// The fingerprint: the plan's data without "approved", "reviewPage" and "build", one item a line, hashed as git hashes
+// a file. So it names the plan's words, whatever their spacing, and writing the build's progress changes nothing
+// approved.
 const fingerprint = () => {
-  const kept = formatJson({ ...data, approved: undefined, reviewPage: undefined, build: undefined, told: undefined });
+  const kept = formatJson({ ...data, approved: undefined, reviewPage: undefined, build: undefined });
   return execFileSync("git", ["hash-object", "--stdin"], { input: kept, encoding: "utf8" }).trim().slice(0, 7);
 };
 if (command === "fingerprint") {
@@ -135,7 +135,8 @@ if (plan) {
   fp = fingerprint();
 }
 
-const errors = check(doc, { plan, nameFound, codeFound });
+const verbose = rest.includes("--verbose");
+const errors = check(doc, { plan, verbose, nameFound, codeFound });
 if (errors.length) fail(errors);
 
 mkdirSync(home, { recursive: true });
@@ -159,6 +160,8 @@ mkdirSync(path.dirname(out), { recursive: true });
 writeFileSync(out, page.html);
 console.log(JSON.stringify({
   page: out,
-  ...(plan ? { fingerprint: fp, approved: approvedNow, cases: cases(doc).length, questions: blocks(doc, "choice").length, minutes: minutes(reading(doc).total), gist: minutes(reading(doc).gist), steps: blocks(doc, "step").length } : {}),
+  ...(plan
+    ? { fingerprint: fp, approved: approvedNow, cases: cases(doc).length, questions: blocks(doc, "choice").length, quizzes: blocks(doc, "quiz").length, diagrams: blocks(doc, "diagram").length, minutes: minutes(reading(doc).total), gist: minutes(reading(doc).gist), steps: blocks(doc, "step").length }
+    : { lessons: blocks(doc, "lesson").length, quizzes: blocks(doc, "quiz").length, diagrams: blocks(doc, "diagram").length, minutes: minutes(reading(doc).total) }),
   outlined: page.outlined,
 }));

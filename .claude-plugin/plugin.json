@@ -1,8 +1,8 @@
 {
   "name": "flowtrace",
   "displayName": "Flowtrace",
-  "version": "0.21.0",
-  "description": "Plan a change before any code, well enough to steer it, and explain one to someone who has never seen it. plan-flows reads the code the change touches, researches how it is best done, and draws the plan as a storyboard: every step in order, each with a picture, the gist, how it works and the trade-off made there; during the build the page shows each step's result beside what was promised. plan-check then questions the approved plan; explain teaches how something works or asks you to choose, with one worked example traced through today and after. In the Claude app, a hook holds a choice in the next-step box until its page is out.",
+  "version": "0.24.0",
+  "description": "Build a deep, predictive mental model of code, concepts and changes before approving or building. plan-flows researches established practices and plans a change as guided sequential lessons in build order — each with high-cohesion causal explanations, interactive impact diagrams (showing what impacts what), standalone step-by-step walkthrough cards, contrasting worked examples, collapsible deep dives, inline term definitions, trade-offs, cases, and an inline quiz with mechanistic misconception feedback and retry until right, then tracks live observed results during the build. plan-check tests the approved plan's premises, diagrams, and edge cases before coding. explain teaches how something works or prepares a decision in genuine depth through sequential lessons, interactive impact diagrams, contrasting examples, deep dives, and inline quizzes before asking you to choose. verbose-explain (backed by verbose-teaching.md and page.mjs --verbose) removes length, paragraph, frame, and diagram ceilings for comprehensive mastery and explicit alternatives and trade-offs without filler. In the Claude app, a hook holds a choice in the next-step box until its page is out.",
   "author": {
     "name": "Perillo"
   },
@@ -14,6 +14,7 @@
     "planning",
     "plan",
     "flows",
-    "explain"
+    "explain",
+    "verbose-explain"
   ]
 }

@@ -5,8 +5,8 @@
     "order 1042, ready": {
       "html": [
         "<table>",
-        "<tr><th>Order</th><th>Status</th></tr>",
-        "<tr><td>1042</td><td>Ready to export</td></tr>",
+        "<tr><th>Order</th><th>Status</th><th>Timeout limit</th></tr>",
+        "<tr><td>1042</td><td>Ready to export</td><td>30 seconds</td></tr>",
         "</table>"
       ],
       "from": "the warehouse's answer for order 1042"
@@ -16,209 +16,339 @@
     {
       "heading": "What I'm asking",
       "content": [
-        { "p": "Retry a timed-out export once, after 30 seconds. Say yes, or pick another option under The choice." }
-      ]
-    },
-    {
-      "heading": "The big picture",
-      "content": [
-        { "p": "Exports move off the web server in three pieces. The first is done; this is the second." },
+        { "p": "When the warehouse service takes longer than 30 seconds, an export fails today and Ana has to restart it by hand. Walk through the two lessons below to see what causes these timeouts, how a single paused retry changes the blast radius, and why permanent errors still fail fast — then pick whether to retry a timeout once after 30 seconds (recommended) or keep failing at once." },
         {
-          "chart": {
-            "steps": [
-              { "text": "Exports run in a worker", "where": "PR #40", "result": "ok" },
-              { "text": "A timed-out export is retried", "kind": "here", "note": "this page" },
-              { "text": "Exports show their progress" }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "heading": "The example",
-      "content": [
-        { "p": "Ana exports order 1042 at 09:00. The warehouse service takes 31 seconds (`exports.log`, 2026-10-30), and the export gives up at 30 (`exports/run.ts:42`)." }
-      ]
-    },
-    {
-      "heading": "What you'd see",
-      "content": [
-        {
-          "chart": {
-            "title": "Exporting order 1042, from the orders page",
-            "columns": [
-              {
-                "title": "Today",
-                "steps": [
-                  {
-                    "text": "Ana presses Export on order 1042",
-                    "kind": "start",
-                    "shows": { "use": "order 1042, ready" }
-                  },
-                  { "text": "The warehouse answers after 31 seconds" },
-                  { "text": "\"Export failed\"", "result": "bad", "note": "Ana has to press Export again" }
-                ]
-              },
-              {
-                "title": "After",
-                "steps": [
-                  {
-                    "text": "Ana presses Export on order 1042",
-                    "kind": "start",
-                    "shows": { "use": "order 1042, ready" }
-                  },
-                  { "text": "The warehouse answers after 31 seconds" },
-                  { "text": "The export waits 30 seconds and tries once more", "result": "ok" },
-                  { "text": "The file downloads", "result": "ok" }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "heading": "How it works",
-      "content": [
-        {
-          "chart": {
-            "title": "How it decides",
-            "steps": [
-              { "text": "The export asks the warehouse for order 1042", "kind": "start" },
-              {
-                "text": "Did it time out?",
-                "kind": "question",
-                "answers": [
-                  {
-                    "label": "yes, the first time",
-                    "steps": [
-                      { "text": "wait 30 seconds and ask again" }
-                    ]
-                  },
-                  {
-                    "label": "yes, again",
-                    "steps": [
-                      { "text": "\"Export failed\"", "result": "bad" }
-                    ]
-                  },
-                  {
-                    "label": "no",
-                    "steps": [
-                      { "text": "the file downloads", "result": "ok" }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "heading": "Check your reading",
-      "content": [
-        {
-          "question": {
-            "question": "Ana's export of order 1042 times out twice in a row. What does she see?",
-            "options": [
-              {
-                "text": "The file, after a third try",
-                "steps": [
-                  { "text": "A third try starts", "kind": "start" },
-                  { "text": "The file downloads" }
-                ]
-              },
-              {
-                "text": "\"Export failed\", after the one retry",
-                "steps": [
-                  { "text": "No third try", "kind": "start" },
-                  { "text": "Ana sees \"Export failed\"" }
-                ]
-              },
-              {
-                "text": "Nothing until she reloads the page",
-                "steps": [
-                  { "text": "The page waits", "kind": "start" },
-                  { "text": "Ana sees nothing until she reloads" }
-                ]
-              }
+          "diagram": {
+            "title": "What impacts export success, wait time, and worker load",
+            "about": "Click or hover any node to trace what feeds into it (upstream causes) and everything it affects (downstream impacts).",
+            "direction": "LR",
+            "nodes": [
+              { "id": "warehouse", "label": "Warehouse latency", "detail": "2 s normal · 31 s slow · 5 min outage", "kind": "input", "group": "External" },
+              { "id": "timeout", "label": "Timeout cutoff (30 s)", "detail": "exports/run.ts:42", "kind": "knob", "group": "Export worker" },
+              { "id": "try1", "label": "Try 1 request", "detail": "Succeeds, fast error, or aborts at 30 s", "kind": "process", "group": "Export worker" },
+              { "id": "classify", "label": "Error classifier", "detail": "Checks timeout vs HTTP 4xx/5xx", "kind": "decision", "group": "Export worker", "mark": "+" },
+              { "id": "pause", "label": "Pause (30 s) + Try 2", "detail": "Max 1 retry · total cap 90 s", "kind": "process", "group": "Export worker", "mark": "+" },
+              { "id": "slots", "label": "Worker pool slots", "detail": "1 slot held per running export", "kind": "store", "group": "Export worker" },
+              { "id": "result", "label": "Shop owner outcome", "detail": "order-1042.csv or Export failed", "kind": "outcome", "group": "User" }
             ],
-            "answer": "B",
-            "read": "How it decides",
-            "why": "The export retries once; a second timeout ends it.",
-            "steps": [
-              { "text": "Ana exports order 1042", "kind": "start" },
-              { "text": "The warehouse times out" },
-              {
-                "text": "It times out again on the retry",
-                "kind": "question",
-                "shows": {
-                  "html": [
-                    "<table>",
-                    "<tr><th>Try</th><th>Asked at</th><th>The warehouse</th></tr>",
-                    "<tr><td>1</td><td>09:00:00</td><td>no answer after 30 s</td></tr>",
-                    "<tr><td>2</td><td>09:01:00</td><td>no answer after 30 s</td></tr>",
-                    "</table>"
-                  ]
-                }
-              }
+            "edges": [
+              { "from": "warehouse", "to": "try1", "label": "> 30 s triggers abort", "impact": "bad" },
+              { "from": "timeout", "to": "try1", "label": "sets 30 s limit", "impact": "controls" },
+              { "from": "try1", "to": "classify", "label": "on failure", "impact": "triggers" },
+              { "from": "try1", "to": "result", "label": "≤ 30 s returns CSV", "impact": "ok" },
+              { "from": "classify", "to": "pause", "label": "timeout only", "impact": "triggers" },
+              { "from": "classify", "to": "result", "label": "4xx/5xx fails fast", "impact": "bad" },
+              { "from": "warehouse", "to": "pause", "label": "recovery < 90 s lets try 2 pass", "impact": "ok" },
+              { "from": "pause", "to": "slots", "label": "holds slot up to 60 s more", "impact": "controls" },
+              { "from": "pause", "to": "result", "label": "downloads CSV or fails at 90 s", "impact": "ok" },
+              { "from": "slots", "to": "try1", "label": "saturated pool queues new exports", "impact": "loop" }
             ]
           }
         },
         {
-          "question": {
-            "question": "Ben's export fails at once because order 7 doesn't exist. What happens?",
-            "options": [
-              {
-                "text": "\"Export failed\" at once, with no retry",
-                "steps": [
-                  { "text": "Not a timeout, so no retry", "kind": "start" },
-                  { "text": "Ben sees \"Export failed\" at once" }
-                ]
-              },
-              {
-                "text": "One retry after 30 seconds, then \"Export failed\"",
-                "steps": [
-                  { "text": "Wait 30 seconds", "kind": "start" },
-                  { "text": "Ask once more, then \"Export failed\"" }
-                ]
-              },
-              {
-                "text": "The export keeps trying every 30 seconds",
-                "steps": [
-                  { "text": "Wait 30 seconds", "kind": "start" },
-                  { "text": "Ask again, every 30 seconds" }
-                ]
-              }
-            ],
-            "answer": "A",
-            "read": "How it decides",
-            "why": "Only a timeout is retried.",
+          "chart": {
+            "title": "Where this change sits",
             "steps": [
-              { "text": "Ben exports order 7", "kind": "start" },
-              {
-                "text": "The warehouse answers: no such order",
-                "kind": "question",
-                "shows": {
-                  "html": [
-                    "<table>",
-                    "<tr><th>Try</th><th>Asked at</th><th>The warehouse</th></tr>",
-                    "<tr><td>1</td><td>09:00:00</td><td>no such order, at once</td></tr>",
-                    "</table>"
-                  ]
-                }
-              }
+              { "text": "Exports run in a background worker", "where": "PR #40", "result": "ok" },
+              { "text": "A timed-out export is retried once", "kind": "here", "note": "this page" },
+              { "text": "Exports show live progress" }
             ]
           }
         }
       ]
     },
     {
-      "heading": "The choice",
+      "heading": "Lessons, in order",
+      "content": [
+        {
+          "lesson": {
+            "title": "Why order 1042 fails today when the warehouse is slow",
+            "label": "Slow warehouse",
+            "gist": "The export worker aborts any warehouse request after 30 seconds. Because routine warehouse slow spells last 31–45 seconds, the timer cuts off healthy work 1 second too early; adding one 30-second pause and a single retry turns brief blips into automatic downloads.",
+            "explain": [
+              "Today `exports/run.ts:42` arms a hard 30-second timeout with zero retries. That cutoff protects worker threads from hanging forever when the warehouse service drops packets, but `exports.log` shows that normal morning inventory syncs push warehouse response times to 31–45 seconds. Because the timer aborts at 30 seconds sharp, Ana loses her export by 1 second and has to click Export again manually.",
+              "Retrying **immediately** would hit the exact same overloaded warehouse and fail a second time while doubling load. Pausing 30 seconds before one retry instead lets the slow spell clear first — expanding the total survival window to **90 seconds** (30 s for try 1 + 30 s pause + 30 s for try 2) while guaranteeing that a dead warehouse still terminates cleanly."
+            ],
+            "frames": [
+              {
+                "part": "09:00:00 · Export starts",
+                "shows": { "use": "order 1042, ready" },
+                "text": "Ana presses Export on order 1042. The worker calls the warehouse service and starts a 30-second abort timer so a hung connection cannot pin the worker indefinitely.",
+                "notes": [
+                  "The 30-second timeout lives in `exports/run.ts:42`.",
+                  "The export occupies one worker slot from 09:00:00 until it finishes or fails."
+                ]
+              },
+              {
+                "part": "09:00:30 · Timer expires (Today)",
+                "shows": {
+                  "html": [
+                    "<table>",
+                    "<tr><th>Elapsed</th><th>Limit</th><th>Warehouse reply</th><th>Result today</th></tr>",
+                    "<tr><td>30 s</td><td>30 s</td><td>Still working (needs 31 s)</td><td><span style=\"background: var(--bad-soft)\">Export failed</span></td></tr>",
+                    "</table>"
+                  ],
+                  "from": "exports.log, 2026-10-30"
+                },
+                "text": "Today, the timer fires 1 second before the warehouse finishes (30 s < 31 s), aborting the request and showing Ana \"Export failed\" even though the warehouse is about to recover.",
+                "notes": [
+                  "No state is saved on timeout, so Ana's manual retry starts the entire query from scratch."
+                ]
+              },
+              {
+                "part": "09:01:00 · One retry (After)",
+                "shows": {
+                  "html": [
+                    "<table>",
+                    "<tr><th>Try</th><th>Sent at</th><th>Warehouse reply</th><th>Result after</th></tr>",
+                    "<tr><td>1</td><td>09:00:00</td><td>No reply in 30 s (timeout)</td><td>Wait 30 s</td></tr>",
+                    "<tr><td>2</td><td>09:01:00</td><td>Order lines in 2 s</td><td><span style=\"background: var(--ok-soft)\">order-1042.csv downloads</span></td></tr>",
+                    "</table>"
+                  ]
+                },
+                "text": "After this change, a first timeout waits 30 seconds before sending try 2 at 09:01:00. Because the warehouse recovered at 09:00:45, try 2 finishes in 2 seconds and delivers the CSV automatically.",
+                "notes": [
+                  "Total elapsed time is 30 s (try 1) + 30 s (pause) + 2 s (try 2) = 62 s.",
+                  "Worst-case wait if try 2 also times out is 30 s + 30 s + 30 s = 90 s."
+                ]
+              }
+            ],
+            "examples": [
+              {
+                "title": "Brief slow spell (recovers at 45 s)",
+                "kind": "typical",
+                "input": "Order 1042 · warehouse needs 31 s at 09:00:00, recovers to 2 s by 09:00:45",
+                "trace": [
+                  "09:00:00 — Try 1 sent with 30 s timeout limit.",
+                  "09:00:30 — Try 1 times out (30 s < 31 s); worker starts 30 s pause.",
+                  "09:01:00 — Pause ends; try 2 hits healthy warehouse and replies in 2 s."
+                ],
+                "outcome": "Ana downloads `order-1042.csv` at 09:01:02 with zero manual intervention.",
+                "result": "ok",
+                "takeaway": "Any slow spell that clears before the 09:01:00 retry window completes cleanly on try 2."
+              },
+              {
+                "title": "Sustained outage (warehouse down for 2 minutes)",
+                "kind": "edge",
+                "input": "Order 1042 · warehouse does not respond until 09:02:00 (120 s outage)",
+                "trace": [
+                  "09:00:00 — Try 1 times out at 09:00:30 → worker pauses 30 s.",
+                  "09:01:00 — Try 2 sent with 30 s timeout; warehouse is still down.",
+                  "09:01:30 — Try 2 times out; retry budget (1) is exhausted so worker stops."
+                ],
+                "outcome": "Ana sees \"Export failed\" at 09:01:30 and the worker slot is released.",
+                "result": "bad",
+                "takeaway": "Reveals the exact ceiling: 30 s (try 1) + 30 s (pause) + 30 s (try 2) = 90 s maximum survival window."
+              },
+              {
+                "title": "Naive alternative: retry immediately with 0 s pause",
+                "kind": "counter",
+                "input": "Order 1042 · same 45 s slow spell, but worker retries at 09:00:30 with no pause",
+                "trace": [
+                  "09:00:00 — Try 1 times out at 09:00:30 while warehouse is still congested.",
+                  "09:00:30 — Immediate try 2 piles onto the same busy warehouse and stalls.",
+                  "09:01:00 — If congestion lingers past 60 s, both tries fail and load doubled during the spike."
+                ],
+                "outcome": "Worse load during congestion and a 30 s shorter recovery window (60 s instead of 90 s).",
+                "result": "bad",
+                "takeaway": "Explains why the 30-second pause matters: it gives the warehouse time to drain instead of amplifying spikes."
+              }
+            ],
+            "decides": [
+              { "number": "30 seconds (attempt timeout)", "decides": "Per-try cutoff. Lowering it aborts more healthy slow requests; raising it keeps worker slots occupied longer during real outages." },
+              { "number": "30 seconds (retry pause)", "decides": "Cooldown before try 2. Lowering it hits an still-congested warehouse; raising it slows down recovery for the waiting shop owner." }
+            ],
+            "cases": [
+              {
+                "title": "The warehouse takes 31 seconds on the first try",
+                "gets": "Ana gets order-1042.csv after one retry instead of restarting by hand",
+                "today": [
+                  { "text": "Ana presses Export on order 1042", "kind": "start", "shows": { "use": "order 1042, ready" } },
+                  { "text": "No reply after 30 seconds (warehouse needs 31 s)" },
+                  { "text": "\"Export failed\"", "result": "bad", "note": "Ana has to press Export again" }
+                ],
+                "after": [
+                  { "text": "Ana presses Export on order 1042", "kind": "start" },
+                  { "text": "First try times out at 30 seconds" },
+                  { "text": "Wait 30 seconds and ask once more", "mark": "+", "result": "ok" },
+                  { "text": "order-1042.csv downloads", "mark": "~", "result": "ok" }
+                ]
+              }
+            ],
+            "deep": [
+              {
+                "title": "Under the hood: timeout and pause logic in exports/run.ts",
+                "content": [
+                  { "p": "The worker uses `AbortSignal.timeout(30_000)` on each warehouse fetch. Only an `AbortError` / `TimeoutError` enters the 30-second `sleep` before a single second call:" },
+                  {
+                    "code": {
+                      "lang": "ts",
+                      "lines": [
+                        "export async function fetchOrderWithRetry(orderId: string) {",
+                        "  try {",
+                        "    return await fetchWarehouse(orderId, { timeoutMs: 30_000 });",
+                        "  } catch (err) {",
+                        "    if (!isTimeoutError(err)) throw err; // fail fast on 404/403/500",
+                        "    await sleep(30_000);",
+                        "    return await fetchWarehouse(orderId, { timeoutMs: 30_000 });",
+                        "  }",
+                        "}"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ],
+            "quiz": {
+              "question": "With the change, Ana exports order 1042 at 09:00:00. Try 1 gets no reply in 30 seconds, and the warehouse recovers at 09:00:45. What happens?",
+              "shows": {
+                "html": [
+                  "<table>",
+                  "<tr><th>Time</th><th>Event</th></tr>",
+                  "<tr><td>09:00:00</td><td>Try 1 sent (30 s timeout)</td></tr>",
+                  "<tr><td>09:00:30</td><td>Try 1 times out → 30 s pause begins</td></tr>",
+                  "<tr><td>09:00:45</td><td>Warehouse is fast again (2 s replies)</td></tr>",
+                  "<tr><td>09:01:00</td><td>?</td></tr>",
+                  "</table>"
+                ]
+              },
+              "options": [
+                {
+                  "text": "Try 2 runs at 09:01:00 and order-1042.csv downloads",
+                  "why": "After the 30-second pause ends at 09:01:00, try 2 hits a healthy warehouse (recovered at 09:00:45) and returns the file in 2 seconds."
+                },
+                {
+                  "text": "Ana sees \"Export failed\" at 09:00:30 because the warehouse was still slow then",
+                  "why": "That was the old behavior before this change. Now a first timeout pauses 30 seconds and retries once instead of failing immediately."
+                },
+                {
+                  "text": "Try 2 starts immediately at 09:00:45 the moment the warehouse recovers",
+                  "why": "The worker sleeps for the fixed 30-second pause without polling the warehouse health endpoint, so try 2 waits until 09:01:00."
+                }
+              ],
+              "answer": "A"
+            }
+          }
+        },
+        {
+          "lesson": {
+            "title": "Why only timeouts retry — and stop after one retry",
+            "label": "Retry rules",
+            "gist": "Retrying an order that does not exist wastes 30 seconds and pins a worker slot, while retrying forever jams the entire worker pool during an outage. Restricting retries to timeouts and capping at 1 retry keeps permanent errors fast and outages bounded.",
+            "explain": [
+              "Not every failure is transient. When the warehouse answers in 0.2 seconds with `order 7 does not exist` (HTTP 404), the service is healthy and the answer will be identical 30 seconds later. Sleeping and retrying permanent errors delays user feedback and ties up a worker slot for nothing.",
+              "Likewise, capping retries at **one** prevents a cascading queue jam: during a prolonged warehouse outage, each export holds a worker slot for at most 90 seconds before failing cleanly, instead of looping forever and starving exports for every other shop."
+            ],
+            "chart": {
+              "title": "How the worker decides after try 1",
+              "steps": [
+                {
+                  "text": "Try 1 asks the warehouse for an order (30 s limit)",
+                  "kind": "start",
+                  "shows": {
+                    "html": [
+                      "<table>",
+                      "<tr><th>Outcome of try 1</th><th>Retry?</th><th>Wait</th></tr>",
+                      "<tr><td>Order returned</td><td>No (done)</td><td>0 s</td></tr>",
+                      "<tr><td>Error (e.g. order 7 missing)</td><td>No (permanent)</td><td>0 s</td></tr>",
+                      "<tr><td>Timeout (30 s, no reply)</td><td>Yes, once</td><td>30 s</td></tr>",
+                      "</table>"
+                    ]
+                  }
+                },
+                {
+                  "text": "Did try 1 time out?",
+                  "kind": "question",
+                  "answers": [
+                    {
+                      "label": "no (error, e.g. missing order)",
+                      "steps": [
+                        { "text": "Show \"Export failed\" at once", "result": "bad" }
+                      ]
+                    },
+                    {
+                      "label": "yes (30 s, no reply)",
+                      "steps": [
+                        { "text": "Wait 30 seconds and run try 2" },
+                        {
+                          "text": "Did try 2 succeed?",
+                          "kind": "question",
+                          "answers": [
+                            { "label": "yes", "steps": [{ "text": "The file downloads", "result": "ok" }] },
+                            { "label": "no (second timeout)", "steps": [{ "text": "Stop and show \"Export failed\"", "result": "bad" }] }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "examples": [
+              {
+                "title": "Permanent fast error: missing order 7",
+                "kind": "contrast",
+                "input": "Order 7 · warehouse responds HTTP 404 \"no such order\" in 0.2 s",
+                "trace": [
+                  "09:00:00.0 — Try 1 sent to warehouse.",
+                  "09:00:00.2 — Warehouse replies HTTP 404; `isTimeoutError(err)` returns `false`.",
+                  "09:00:00.2 — Worker skips the 30 s pause and immediately returns failure."
+                ],
+                "outcome": "Ben sees \"Export failed\" in 0.2 s and the worker slot frees immediately.",
+                "result": "bad",
+                "takeaway": "Fast non-timeout replies bypass the retry branch completely so permanent mistakes never waste 30 seconds."
+              },
+              {
+                "title": "Timeout followed by a permanent error on try 2",
+                "kind": "edge",
+                "input": "Order 1042 deleted mid-outage · try 1 times out at 30 s, try 2 gets HTTP 404 at 09:01:00.2",
+                "trace": [
+                  "09:00:30 — Try 1 times out → worker pauses 30 s.",
+                  "09:01:00 — Try 2 hits recovered warehouse, which answers HTTP 404 in 0.2 s.",
+                  "09:01:00.2 — Even if budget remained, 404 is permanent and retry cap (1) is already reached."
+                ],
+                "outcome": "Export fails immediately at 09:01:00.2 with no further retries.",
+                "result": "bad",
+                "takeaway": "Try 2 returns whatever outcome the warehouse gives — never looping a third time."
+              }
+            ],
+            "breaks": "A warehouse outage longer than 90 seconds: try 1 times out at 30 s, pauses 30 s, and try 2 times out at 90 s, so the export still fails and Ana must retry later.",
+            "quiz": {
+              "question": "Ben exports order 7, and the warehouse answers in 0.2 seconds: \"no such order\". What happens next?",
+              "shows": {
+                "html": [
+                  "<table>",
+                  "<tr><th>Try</th><th>Asked at</th><th>Warehouse reply</th><th>Time taken</th></tr>",
+                  "<tr><td>1</td><td>09:00:00</td><td>Error: order 7 does not exist</td><td>0.2 s</td></tr>",
+                  "</table>"
+                ]
+              },
+              "options": [
+                {
+                  "text": "The worker waits 30 seconds and tries order 7 once more",
+                  "why": "A missing order is a fast permanent error (0.2 s), not a 30-second timeout; waiting 30 seconds cannot make order 7 exist, so the classifier skips the retry."
+                },
+                {
+                  "text": "Ben sees \"Export failed\" right away with no retry",
+                  "why": "Only an aborted 30-second timeout triggers the single retry; non-timeout errors return \"Export failed\" immediately and free the worker slot."
+                },
+                {
+                  "text": "The worker keeps retrying every 30 seconds until order 7 appears",
+                  "why": "Retries happen only on timeouts and stop after one retry (at most 2 tries total), never in an unbounded loop."
+                }
+              ],
+              "answer": "B"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "heading": "The decision",
       "content": [
         {
           "choice": {
-            "question": "Should an export that times out be retried?",
+            "question": "Should an export that times out be retried once after 30 seconds?",
             "recommended": "Retry once, after 30 seconds",
             "alternatives": [
               "Don't retry"
@@ -228,9 +358,9 @@
                 "name": "Retry once",
                 "steps": [
                   { "text": "Ana exports order 1042", "kind": "start" },
-                  { "text": "Times out, waits 30 s, tries again", "result": "ok" },
+                  { "text": "Times out at 30 s, pauses 30 s, tries once more", "result": "ok" },
                   {
-                    "text": "The file downloads",
+                    "text": "order-1042.csv downloads",
                     "result": "ok",
                     "shows": {
                       "html": [
@@ -248,7 +378,7 @@
                 "steps": [
                   { "text": "Ana exports order 1042", "kind": "start" },
                   {
-                    "text": "\"Export failed\"",
+                    "text": "\"Export failed\" at 09:00",
                     "result": "bad",
                     "shows": {
                       "html": [
@@ -262,17 +392,28 @@
                 ]
               }
             ],
-            "why": "The warehouse is slow for a minute at a time (exports.log), so one retry catches most timeouts."
+            "why": "The warehouse is slow for about a minute at a time (exports.log), so one retry after 30 seconds catches most timeouts without hanging worker slots during a real outage."
           }
         }
       ]
     },
     {
-      "heading": "Names on this page",
+      "heading": "Already settled",
+      "content": [
+        {
+          "settled": [
+            { "who": "Ana", "how": "said", "at": "2026-11-01T09:00:00-05:00", "text": "Only timeouts are retried, never missing-order errors" },
+            { "who": "Claude", "how": "claude", "text": "Pause 30 seconds before the retry", "alternatives": ["Retry immediately", "Pause 60 seconds"] }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Names",
       "content": [
         {
           "names": [
-            { "name": "export", "text": "the file of an order's lines that a shop owner downloads" },
+            { "name": "export", "text": "the CSV file of an order's lines that a shop owner downloads" },
             { "name": "warehouse service", "also": ["warehouse"], "text": "the service that holds stock and answers each export's questions" }
           ]
         }

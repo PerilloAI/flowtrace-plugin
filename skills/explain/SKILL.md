@@ -1,103 +1,168 @@
 ---
 name: explain
-description: Ask the person to choose, or explain how code, a change or a piece of work fits together, so that someone who has never seen it understands it. Every case it handles, one chart each, today beside after for a change, following one worked example drawn as a person would see it; only a choice that is the person's to make, Claude's other calls listed to flip, and two questions that check the reading. In the chat for one or two cases; on a page for more, or when a choice waits. Use whenever the person must choose between ways of doing something, large or small, and when they ask how something works, what a change did or why a bug happened.
+description: Teach how code, a system, a change, a bug or a technical concept works — or prepare the person to make a choice — in genuine depth through sequential lessons combining high-cohesion causal explanations, interactive impact diagrams (showing what impacts what), standalone step-by-step walkthrough cards, multiple contrasting worked examples, collapsible deep dives with real code, and inline quizzes with misconception-specific feedback and retry until right. Use whenever the person asks how something works, wants to deeply understand a concept, architecture, or bug, or must choose between ways of doing something.
 ---
 
 # explain
 
-explain teaches someone a thing they haven't seen, so they can decide or act on it. Read
-[teaching.md](../teaching.md) in full before step 1: it holds the rules explain shares with the other skills (the
-reader, the page and its cases, the worked example, charts, questions, asking the person and recording each decision,
-showing the page, the cold read). explain is that core and nothing more.
+`explain` builds a deep, predictive mental model of a concept, codebase, change, bug, or decision through **sequential
+lessons** that combine **high-cohesion causal prose**, **interactive impact diagrams**, **standalone step-by-step
+walkthrough cards**, **multiple contrasting examples**, **collapsible deep dives**, and **inline quizzes**. Read
+[teaching.md](../teaching.md) in full before step 1: it holds the shared teaching core (depth without walls of text,
+sequential lessons, impact diagrams, contrasting examples, standalone cards, backward-designed inline quizzes, cases,
+asking the person, recording decisions, showing the page, and the cold read).
 
-explain only reads: it writes nothing in the repository. A page's data goes in a temporary directory outside the
-repository.
+`explain` only reads: it writes nothing inside the repository. A page's JSON data goes in a temporary directory outside
+the repository (in Antigravity, put the JSON under `<Artifact Directory Path>/scratch/<slug>.json`, render directly with
+`--whole --out <Artifact Directory Path>/<slug>.html`, and register it via the 1-line `edit_file` + `ArtifactMetadata`
+step in `teaching.md`'s Show the page — never copy rendered HTML chunks through `write_file`).
 
 ## 1. Choose the chat or a page
 
-- **A go-ahead**, a yes on a step the person already knows (commit, push, open a pull request, act on what was just
-  explained or found): ask it in one sentence, your recommendation first, and stop here. In the Claude app it is the
-  next-step box's question with one reply button, or the app's own buttons and at most one reply.
-- **An explanation** with nothing to choose (how something works, what a change did, why a bug happened): the chat,
-  by steps 2, 3 and 5, when it has one or two cases. It becomes a page when it has more, runs past about 40 lines, or
-  the person asks for one.
-- **A choice** between ways of doing something: first decide whether it is the person's to make, by teaching.md's
-  Asking the person. When it is your call, say in the chat what you'll do and what else they could pick, in a line or
-  two, and go ahead unless they say otherwise. When it is theirs: a page, by every step. In the Claude app, the plugin's hook
-  (`hooks/explain-before-ask.mjs`) refuses a next-step box with two or more reply buttons until a page has been
-  published, or opened again, since the person's last message. A step only they can take, such as signing in, goes in
-  your message.
+- **A go-ahead** (a yes on a step the person already knows: commit, push, open a PR, act on what was just explained):
+  ask it in one sentence, recommendation first, and stop here.
+- **A focused single-concept question** with nothing to choose (where the person asks a quick, bounded question and
+  didn't ask for a lesson page): answer in the chat with real depth by step 5's chat guide — never a cryptic one-liner.
+- **Everything else** — teaching a concept, mechanism, or codebase, explaining how parts impact each other, walking
+  through a multi-step flow or bug, comparing before and after, or asking the person to make a choice that belongs to
+  them (by `teaching.md`'s Asking the person): draw a **page** by every step below. In the Claude app,
+  `hooks/explain-before-ask.mjs` holds any multi-option choice in the next-step box until a page is out.
 
-## 2. Gather the whole picture
+## 2. Gather the whole picture, causal graph, concrete wiring, and examples
 
-Find out who will read it and what they will do with it: decide, review, fix, use. Then read what surrounds the thing:
-the goal it serves and where that is written (a plan, an issue, a pull request, a design document); the goal's pieces
-in order and the state of each (done, in progress on which branch, waiting, not started); the related work the reader
-may know by name. Check each against its source (`git status`, `git log`, the forge, the plan, the code), reading only
-what the explanation will say, with independent reads at once.
+Understand who is reading and what they need to do (master the system end-to-end, stand it up from scratch, trace,
+debug, review, or choose). Read the relevant sources and run any needed doc/web verifications **in parallel in one
+focused wave** (code, config/IaC, tests, git log, docs, PR/issue, or specs) — read far enough upstream and downstream
+that you actually know **what impacts what** and **how every boundary hop is wired**, without spiraling into redundant
+extra search rounds once the core mechanics are verified.
 
-Then prove the explanation's premises, as [premises.md](../premises.md) says: which path the case takes, what each
-outside thing does there. The cold read can't catch a wrong one, since it reads only what you wrote. A cause ("why a
-bug happened") is proved by a trace or by running it, along with what rules out the other causes it could have been. A
-premise you can't prove is marked as unproved where you use it, and on a page goes under Still open too.
+Prove every premise by [premises.md](../premises.md): trace the real path from the way in with concrete values, verify
+outside behavior in its own docs, and for a bug prove the root cause (and what rules out competing causes). Mark any
+premise you cannot prove plainly where it is used, and under `Still open` on a page.
 
-Done when you can say in two sentences, that a newcomer would follow, what this is and why it matters to the reader,
-each name you will use has a plain description, and every premise is proved from its source or marked unproved.
+Before planning lessons, collect five concrete assets:
+1. **The whole-system causal & boundary map**: every containment zone, interacting component, knob/threshold, store,
+   input, and downstream impact (including feedback loops and shared state).
+2. **Every boundary hop's concrete wiring ("No Magic Arrows")**: for every connection between components, record the
+   exact address resolution/routing rule, **both sides** of authorization/trust/firewall rules, statefulness/return
+   path, protocol/header/timeout chain, and any prerequisite side-call fired before the hop.
+3. **Lifecycle & setup order (not just steady state)**: whenever explaining a real system, infrastructure stack,
+   pipeline, or stateful service, trace how it starts from zero — prerequisites, bootstrap sequence, circular-dependency
+   breaks, out-of-band secrets/manual confirmations, config handoffs, and teardown traps.
+4. **The primary worked example + 2 to 4 contrasting scenarios per core concept**: real concrete values from the
+   code/tests/data for the step-by-step walkthrough, plus minimal pairs where tweaking one value or condition flips
+   behavior and **"missing one wiring piece" ablation counter-examples** showing the exact failure symptom.
+5. **Key source & config excerpts (`file:line`)** (when explaining a codebase): the exact annotated slices of real code,
+   rules, policies, or CLI runbooks worth putting in collapsible `deep` panels so nothing critical is glossed over.
 
-## 3. List the cases, and pick the worked example
+Done when you can explain *why* the design exists **and** *how every wire/rule actually works* down to concrete config
+lines, every premise is proved or marked unproved, and you have the causal graph, lifecycle order, and concrete values
+for both the primary trace and contrasting/ablation examples.
 
-List the cases by teaching.md's Cases: for a change, each situation that ends differently after it; for how something
-works, each situation that takes a different path, every way in included, so a reader who thinks of one finds it.
-Then pick one example by teaching.md's The worked example and follow it through every case, varied only as far as each
-case needs.
+## 3. Plan the sequential lessons (backward from each quiz)
 
-Done when every situation is in a case, those that end alike grouped, and you can draw each one on the example.
+Break the explanation into **ordered lessons (1 → N)** from whole-system architecture → concrete low-level wiring
+(routing, boundaries, rules, auth, protocols) → lifecycle/setup order (when non-trivial) → operational flows, edge
+cases, or change, so each lesson teaches **one focused concept all the way down to concrete mechanics** and never
+depends on a later lesson:
+
+1. **Sequence the lessons**: read their titles in order — they should tell the complete causal and implementation story
+   from start to finish without leaving low-level wiring or zero-to-live setup glossed over.
+2. **Design each lesson's inline `quiz` first** (by `teaching.md`'s Inline quizzes): pick the highest-leverage check
+   that proves the reader truly understands *how* and *why* the mechanism works — rotating across **forward
+   prediction**, **fault isolation ("debug this broken setup")**, and **ablation ("what breaks — or still works — when
+   X is absent?")** — draw its standalone input/config state (`shows`), write 3 options of similar length (1 right + 2
+   realistic misconceptions), and write a clear mechanistic `why` (≤ 90 words) for **every option**.
+3. **Design each lesson's layered depth (deep, not bloated — zero repetition across blocks)** so every fact needed for
+   the quiz sits explicitly in visible content without repeating the same story in every block:
+   - **`gist`** (2–3 sentences, ≤ 90 words): problem → mechanism → payoff.
+   - **`explain`** (1–2 tight causal paragraphs; up to 4 max, ≤ 140 words each): spell out the mental model in plain
+     words without skipping concrete mechanics — what breaks under the naive approach, the exact causal chain (*because
+     X, Y changes, which causes Z*), both sides of every boundary hop, and the invariants.
+   - **`diagram`** (whenever components, boundaries, parameters, state, callers, lifecycle dependencies, or failure
+     traps interact): prefer a declarative `diagram` with **nested `groups`** (`id`, `label`, `parent`, `tone`) over
+     hand-coded SVG pixel scripts whenever showing node-and-edge architecture, wiring, or dependency graphs! Give every
+     node concrete `detail`s and every edge a concrete gate/rule/trigger `label` (no magic arrows) so the reader sees
+     where each piece sits and clicks any node to trace upstream causes and downstream blast radius.
+   - **`frames` and/or `chart`**: trace the primary worked example (or packet/request/bootstrap sequence) frame by frame
+     (**2–4** focused cards when paired with a `diagram`, up to 8 max; captions ≤ 65 words; up to 5 notes ≤ 60 words
+     each) and/or a branching `chart`. Pair `diagram` + `frames` (or `frames` + `chart`) whenever both structural impact
+     and step-by-step state transformation help; reserve custom inline `<svg>` in `frames` for quantitative capacity
+     bars, aligned timelines, or positional layouts (`page.mjs` gives `<svg>` frames full card width and one-click
+     Expand automatically!). Pass `teaching.md`'s **Standalone card test** on every card.
+   - **`examples`**: include **2 to 3 sharp contrasting concrete examples** (up to 4 max: `typical`, `contrast`, `edge`,
+     `counter` — including **"missing one wire" ablation failures**) on every core lesson (unless `cases` already
+     contrasts multiple scenarios), each with concrete `input`, concise 2–4 step `trace`, `outcome`, and `takeaway`.
+   - **`decides` & `breaks`**: state key levers/thresholds (including what shifts if you raise/enable vs. lower/disable
+     them) and where and why the mechanism breaks first.
+   - **`deep`**: add **1** focused collapsible **"Go deeper"** panel (2 only when genuinely distinct) holding the exact
+     annotated `code`/config excerpt (`file:line`), rule/policy matrix, or setup CLI runbook — avoid dumping 100-line
+     boilerplate files unless the person asked for full copy-paste code.
 
 ## 4. Write the page
 
-Write the page's data as one JSON file, as [blocks.md](../../page/blocks.md) shows: its `title` (what is explained or
-asked), `about` (the repository, and the pull request, branch, plan or files, linked), then teaching.md's The page, its
-sections named:
+Write one JSON file following [blocks.md](../../page/blocks.md), with `title`, `about` (repository/PR/files or topic),
+`pictures` (for any picture shown on 2+ cards), and these sections **in this exact order** (omitting empty optional
+sections):
 
-1. `What I'm asking`, or `In short` when there is nothing to decide.
-2. `The question`: one `choice`, standing on its own by teaching.md's Asking the person. Under it, `{ "h3": "Still
-   open" }` and a list of the decisions it leaves open, saying who answers each and when. A page asks one decision:
-   when the work holds several, ask the one that comes first and list the others there.
-3. `How the pieces fit`, only when the change calls for it or the person asks how it will be built (teaching.md).
-4. `What changes, case by case` for a change, or `What happens, case by case` for how something works: one `case`
-   each.
-5. `Check your reading`: two `question`s.
-6. `Already settled`: your calls the page rests on, for the person to flip, and what they or a rule settled.
-7. `Names on this page`.
+1. `In short` (or `What I'm asking` when a decision waits):
+   - 2–4 plain sentences giving the whole before the parts (what this is, why it exists / what fails without it, and
+     what the reader will understand or decide, recommendation first if asking).
+   - **An interactive `diagram` (`What impacts what` / `How the pieces fit`)** whenever the topic spans multiple
+     interacting parts, parameters, stores, callers, or downstream effects (and/or a `chart` showing sequence/context).
+2. `Lessons, in order` (required): 1 or more sequential `lesson` blocks. Each holds:
+   - `title`, optional short `label` (for the sticky progress strip), and `gist` (≤ 90 words).
+   - `explain` (1–3 high-cohesion causal paragraphs explaining *why* and *how*, recommended on every lesson).
+   - `diagram` (interactive causal/impact graph whenever inputs/knobs/components influence downstream behavior).
+   - `frames` (2–8 standalone walkthrough cards) and/or `chart` (branching decision flow) — freely combinable with
+     `diagram`!
+   - `examples` (2–4 contrasting & varied concrete examples: `typical`, `contrast`, `edge`, `counter`).
+   - Optional `decides` (key levers with directional impact), `breaks` (where and why it fails first), `more`, `cases`
+     (for before/after change comparisons), and `deep` (collapsible "Go deeper" panels with real `code`, derivations, or
+     edge details).
+   - Required inline **`quiz`** right at the end of the lesson.
+3. `The decision` (only when asking the person to choose): one `choice` standing on its own **after** `Lessons, in
+   order` (so the reader understands first and decides second). Add `{ "h3": "Still open" }` + a `list` below it if
+   other decisions remain open later.
+4. `Already settled` (when decisions or Claude's calls exist): one `settled` table.
+5. `Names` (when any unfamiliar term appears): one alphabetical `names` glossary. `page.mjs` automatically surfaces
+   these definitions inside every frame, example, diagram, and quiz card that uses them.
 
-Done when every case draws the example, the question and each reading question draw it in their own charts, and each
-name in a box has its line under Names on this page.
+Done when every lesson explains *why* as well as *what*, causal relationships are drawn as interactive `diagram`s, core
+lessons show contrasting `examples`, every card passes the Standalone card test, every lesson has its backward-designed
+quiz with mechanistic per-option `why`, and any `choice` sits after `Lessons, in order`.
 
 ## 5. Show it
 
-- **In the chat**: under about 40 lines, with one or two cases. Each chart goes in its own fenced block under its heading,
-  drawn with `│` and `▼`, a branch fanning out as `┌──┴──┐`, and a step's example right under that step as a small
-  text picture (a grid of cells, the lines with the used part marked). Before sending, read it yourself with
-  teaching.md's cold-read brief and close what it finds.
-- **As a page**: draw and show it by teaching.md's Show the page.
+- **In the chat** (only for focused single-concept questions that don't need a full lesson page): never give a terse
+  telegram or a hand-waving summary. Structure the reply clearly with:
+  1. **The mental model & exact wiring**: what problem forces this design, the core causal rule (explicit *"because…
+     therefore…"* bridges), and — whenever components communicate across a boundary — **every concrete gate** (routing,
+     both sides of access/auth rules, return path, prerequisite side-calls) with exact `file:line` citations.
+  2. **What impacts what**: a concise Mermaid (`flowchart LR`) or ASCII causal/dependency diagram showing inputs,
+     knobs, components, and downstream effects (with real gate/rule labels, no magic arrows).
+  3. **Concrete worked examples (2–3 contrasting cases)**: trace actual values through the typical path AND at least
+     one boundary/contrast or "missing one piece" failure case so the reader sees where behavior flips or breaks.
+  4. **Levers & failure mode**: what breaks first and, when explaining code/config, the exact `file:line` excerpt.
+- **As a page**: draw and show it **immediately** by `teaching.md`'s Show the page (`node <page.mjs> explain
+  <file.json>`) — do **not** make the person wait for the cold read before seeing v1! Fix any line-numbered check
+  failures until `page.mjs` succeeds. In Antigravity, render directly with `--whole --out <Artifact Directory
+  Path>/<slug>.html` and register it with the 1-line `edit_file` (`ArtifactMetadata` with `UserFacing: true`,
+  `RequestFeedback: false`) so it publishes interactively in ~1 second without copying HTML chunks through `write_file`.
 
-  Then, at once: start the cold read (step 6), and ask the page's decision in the chat, your recommendation first (in
-  the Claude app, as the next-step box's question), so the person reads and answers while the cold read runs. Picking
-  an option on the page copies its answer, such as `A · Retry once`; say so in a few words, and leave the options and
-  their charts to the page. A plan's skills ask as their own steps say.
-
-Done when the explanation is in front of the person, and for a decision, the question is asked.
+  Start the cold read (step 6) right after publishing v1 (in the same turn). If the page asks for a decision, also ask
+  the decision in the chat right away (recommendation first), noting that picking an option on the page copies its
+  answer (`A · …`) so the person can read and answer while the cold read runs.
 
 ## 6. Read it cold
 
-Read the page cold once, by teaching.md's Read it cold; for explain, what is still open goes under Still open. When a
-fix changes the decision (a new option, another recommendation), ask again; when the person has answered already, show
-them that fix before acting on their answer.
-
-Done when the fixes are on the page.
+Run one fresh cold-read subagent by `teaching.md`'s Read it cold. Fix any unstated leaps, cross-references, missing
+`Names`, **magic arrows or glossed-over wiring/setup mechanics**, **shallow/terse passages missing causal bridges,
+contrasting/ablation examples, or impact diagrams**, quiz coverage gaps, contradictions, or decision-changing gaps, then
+redraw and show the page at the same link.
 
 ## 7. After an answer or a comment
 
-Write it in by teaching.md's After an answer or a comment: the choice they answered, and each call they flipped,
-becomes a `"chose"` item under Already settled with the moment `node <page.mjs> now` prints. Then draw and show the
-page again.
+Update the JSON by `teaching.md`'s After an answer or a comment: record any answered choice or flipped call as
+`"chose"` under `Already settled` with `node <page.mjs> now`, sweep the whole page so no card, diagram, example, or
+quiz says the old behavior, and redraw once.
