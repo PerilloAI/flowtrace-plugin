@@ -82,8 +82,8 @@ other rule in this file.
 1. **Picture the mechanism first.** The first picture shows the thing working on real values: the actual rows a query
    returns, the actual keys in a cache and the one it evicts, the actual order the jobs run in. It never shows a
    summary of totals. Test: could the reader rebuild it from the picture alone?
-2. **Every gain sits beside its cost, on the same picture.** When a cheaper way skips some cases, the picture shows
-   which ones it skips.
+2. **Every gain sits beside its cost, on the same picture.** When a choice gives something up (cases it skips, data it
+   can lose, time it adds), the picture shows exactly what.
 3. **Credit only what this idea causes.** A benefit that comes from something used alongside it (the tool it runs in,
    a setting it happens to share) is not its benefit, and a problem it does not fix is not listed as one it solves.
 4. **Cut the volume.** Verbose lifts the ceilings; it never sets quotas. Add an example, a deep dive or a quiz only
