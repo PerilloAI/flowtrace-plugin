@@ -6,10 +6,10 @@ read, this file removes artificial length, paragraph, frame, diagram, and lesson
 reader builds **complete predictive mastery** and understands **serious competing alternatives and trade-offs** — while
 strictly forbidding filler, padding, or artificial complexity.
 
-Parts: The reader · Comprehensive, never padded · Trade-offs and alternatives · Sequential lessons · Diagrams: showing
-where pieces sit and what impacts what · Multiple examples and contrasting cases · Standalone cards · Inline quizzes ·
-Cases · Charts · Asking the person · Recording each decision · Show the page · A fresh subagent · Read it cold · After
-an answer or a comment · Before reading the code
+Parts: The reader · Show how it works · Comprehensive, never padded · Trade-offs and alternatives · Sequential lessons ·
+Diagrams: showing where pieces sit and what impacts what · Multiple examples and contrasting cases · Standalone cards ·
+Inline quizzes · Cases · Charts · Asking the person · Recording each decision · Show the page · A fresh subagent · Read
+it cold · After an answer or a comment · Before reading the code
 
 ## The reader
 
@@ -73,6 +73,24 @@ People build complete mastery — and get that unmistakable *"I really get it no
 
 Git stays with the person: a skill makes no commit and makes or switches no branch, since what the history says and
 which branch they work on are theirs to decide. What each skill may write is in its own steps.
+
+## Show how it works
+
+The reader must come away able to work it themselves, not only knowing that it works. These rules come before every
+other rule in this file.
+
+1. **Picture the mechanism first.** The first picture shows the thing working on real values: the actual rows a query
+   returns, the actual keys in a cache and the one it evicts, the actual order the jobs run in. It never shows a
+   summary of totals. Test: could the reader rebuild it from the picture alone?
+2. **Every gain sits beside its cost, on the same picture.** When a cheaper way skips some cases, the picture shows
+   which ones it skips.
+3. **Credit only what this idea causes.** A benefit that comes from something used alongside it (the tool it runs in,
+   a setting it happens to share) is not its benefit, and a problem it does not fix is not listed as one it solves.
+4. **Cut the volume.** Verbose lifts the ceilings; it never sets quotas. Add an example, a deep dive or a quiz only
+   when it teaches something the pictures do not. One clear picture can be the whole lesson.
+5. **Walk through a worked example.** Explain how it works by working an example step by step: start with the
+   smallest version the reader can check by hand, show the actual values at each step, check the result on a few
+   concrete cases, then scale up to the real case.
 
 ## Comprehensive, never padded
 
