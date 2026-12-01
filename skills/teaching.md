@@ -73,19 +73,25 @@ which branch they work on are theirs to decide. What each skill may write is in 
 
 ## Show how it works
 
-The reader must come away able to work it themselves, not only knowing that it works. These rules come before every
-other rule in this file.
+The reader must come away able to work it themselves, not only knowing that it works. These rules add to the rules in
+The reader and never override them. The core rule there still comes first, before any rule below: show the naive
+approach breaking on a concrete case, state the *one* core insight that makes the fix obvious, and tie every rule back
+to that insight. A lesson that shows how something works but not why leaves the reader able to repeat it, not rebuild
+it.
 
-1. **Picture the mechanism first.** The first picture shows the thing working on real values: the actual rows a query
-   returns, the actual keys in a cache and the one it evicts, the actual order the jobs run in. It never shows a
-   summary of totals. Test: could the reader rebuild it from the picture alone?
+1. **Picture the mechanism right after the why.** A lesson opens with the naive approach breaking and the core insight.
+   The first picture of the mechanism comes right after them, never before, and shows the thing working on real values:
+   the actual rows a query returns, the actual keys in a cache and the one it evicts, the actual order the jobs run in.
+   It never shows a summary of totals. Test: could the reader rebuild it from the picture alone?
 2. **Every gain sits beside its cost, on the same picture.** When a choice gives something up (cases it skips, data it
    can lose, time it adds), the picture shows exactly what.
 3. **Credit only what this idea causes.** A benefit that comes from something used alongside it (the tool it runs in,
    a setting it happens to share) is not its benefit, and a problem it does not fix is not listed as one it solves.
-4. **Cut the volume.** The counts and word limits elsewhere in this file are ceilings, never targets. Add an example,
-   a deep dive or a quiz only when it teaches something the picture does not. One clear picture can be the whole
-   lesson.
+4. **Cut the volume, never the why.** The counts and word limits elsewhere in this file are ceilings, never targets,
+   and cutting toward them removes only extra examples, deep dives and quizzes. Add one only when it teaches something
+   the picture does not. The why is never cut to save words: the causal prose (*because*, *which causes*, *otherwise*),
+   the naive pitfall and the core insight stay in every lesson. If they will not fit in `explain`'s paragraphs, split
+   the lesson instead. A lesson can be just its why and one clear picture.
 5. **Walk through a worked example.** Explain how it works by working an example step by step: start with the
    smallest version the reader can check by hand, show the actual values at each step, check the result on a few
    concrete cases, then scale up to the real case.
@@ -391,7 +397,8 @@ harness lets you choose) with the data file's path and this brief:
 >    explaining *why* (missing causal mechanism or naive pitfall), omits a contrasting/boundary/ablation example where
 >    behavior flips or fails, leaves component boundaries, architecture interactions, parameter impacts, or failure traps
 >    purely in tables/prose instead of a `diagram` (using nested `groups` when containment matters) or visual SVG, or
->    packs jargon into a caption without unfolding it.
+>    packs jargon into a caption without unfolding it. Ask of every lesson: *"Could you rebuild each rule in this
+>    lesson from its core insight, and say what fails without it?"* List each rule where the answer is no.
 > 3. "Can't follow": any sentence or paragraph that takes two reads to decode (stacked abstract nouns, passive/textbook
 >    phrasing, abrupt topic jumps lacking a given→new bridge, or technical jargon used without an immediate plain-English
 >    definition), any claim that contradicts another part, or any quiz whose answer requires a fact not explicitly taught
@@ -402,9 +409,9 @@ harness lets you choose) with the data file's path and this brief:
 > you would decide or do. Reply "Clear" when all four are empty.
 
 Fix what is wrong: unstated leaps, cross-references, missing `Names` entries, shallow or terse passages missing causal
-bridges, missing contrasting examples or impact diagrams, quiz coverage gaps, false/contradictory claims, and items
-marked "changes the decision". Redraw and show the page at the same link, saying in one line what changed. One round is
-enough.
+bridges, rules the reader can't rebuild from their core insight, missing contrasting examples or impact diagrams, quiz
+coverage gaps, false/contradictory claims, and items marked "changes the decision". Redraw and show the page at the
+same link, saying in one line what changed. One round is enough.
 
 ## After an answer or a comment
 

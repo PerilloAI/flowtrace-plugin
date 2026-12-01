@@ -76,18 +76,24 @@ which branch they work on are theirs to decide. What each skill may write is in 
 
 ## Show how it works
 
-The reader must come away able to work it themselves, not only knowing that it works. These rules come before every
-other rule in this file.
+The reader must come away able to work it themselves, not only knowing that it works. These rules add to the rules in
+The reader and never override them. The core rule there still comes first, before any rule below: show the naive
+approach breaking on a concrete case, state the *one* core insight that makes the fix obvious, and tie every rule back
+to that insight. A lesson that shows how something works but not why leaves the reader able to repeat it, not rebuild
+it.
 
-1. **Picture the mechanism first.** The first picture shows the thing working on real values: the actual rows a query
-   returns, the actual keys in a cache and the one it evicts, the actual order the jobs run in. It never shows a
-   summary of totals. Test: could the reader rebuild it from the picture alone?
+1. **Picture the mechanism right after the why.** A lesson opens with the naive approach breaking and the core insight.
+   The first picture of the mechanism comes right after them, never before, and shows the thing working on real values:
+   the actual rows a query returns, the actual keys in a cache and the one it evicts, the actual order the jobs run in.
+   It never shows a summary of totals. Test: could the reader rebuild it from the picture alone?
 2. **Every gain sits beside its cost, on the same picture.** When a choice gives something up (cases it skips, data it
    can lose, time it adds), the picture shows exactly what.
 3. **Credit only what this idea causes.** A benefit that comes from something used alongside it (the tool it runs in,
    a setting it happens to share) is not its benefit, and a problem it does not fix is not listed as one it solves.
-4. **Cut the volume.** Verbose lifts the ceilings; it never sets quotas. Add an example, a deep dive or a quiz only
-   when it teaches something the pictures do not. One clear picture can be the whole lesson.
+4. **Cut the volume, never the why.** Verbose lifts the ceilings; it never sets quotas. Add an example, a deep dive or
+   a quiz only when it teaches something the pictures do not, and when trimming, trim only those extras. The why is
+   never cut to save words: the causal prose (*because*, *which causes*, *otherwise*), the naive pitfall and the core
+   insight stay in every lesson. A lesson can be just its why and one clear picture.
 5. **Walk through a worked example.** Explain how it works by working an example step by step: start with the
    smallest version the reader can check by hand, show the actual values at each step, check the result on a few
    concrete cases, then scale up to the real case.
@@ -425,7 +431,8 @@ file's path and this brief:
 >    the concrete routes, both-sided permissions/rules, protocol contracts, or prerequisite hops); omits
 >    lifecycle/bootstrap order or failure-recovery where it matters; states *what* happens without explaining *why*;
 >    omits contrasting, boundary, or missing-piece ablation examples; or leaves boundaries, interactions, or failure
->    traps purely in prose/tables instead of a `diagram` or visual SVG.
+>    traps purely in prose/tables instead of a `diagram` or visual SVG. Ask of every lesson: *"Could you rebuild each
+>    rule in this lesson from its core insight, and say what fails without it?"* List each rule where the answer is no.
 > 3. "Missing trade-offs or alternatives": any major design, architecture, algorithm, protocol, or operational pattern
 >    presented as inevitable without serious competing alternatives, concrete crossover thresholds ("when X beats Y"),
 >    hidden second-order downsides, switching costs, or honest open/unsolved limits.
@@ -440,8 +447,9 @@ file's path and this brief:
 > Quote the exact words each item is about, and mark an item "changes the decision" when its answer could change what
 > you would decide or do. Reply "Clear" when all six are empty.
 
-Fix every genuine gap **and** trim any flagged repetition or filler, then redraw with `--verbose` and show the page at
-the same link, saying concisely what changed. One round is enough.
+Fix every genuine gap **and** trim any flagged repetition or filler (never the causal prose, naive pitfall or core
+insight), then redraw with `--verbose` and show the page at the same link, saying concisely what changed. One round is
+enough.
 
 ## After an answer or a comment
 
