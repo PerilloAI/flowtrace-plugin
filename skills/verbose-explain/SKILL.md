@@ -8,10 +8,10 @@ description: Teach how code, a system, a change, a bug, an architecture, or a te
 `verbose-explain` builds a **complete, builder-grade mental model** of a concept, codebase, architecture, change, bug,
 or technical domain — removing artificial length and count caps so you never have to truncate concrete wiring, skip edge
 cases, or hand-wave alternatives and trade-offs. Read [verbose-teaching.md](../verbose-teaching.md) in full before
-step 1: it holds the complete, limit-free teaching core (Comprehensive, never padded; Trade-offs and alternatives;
-No Magic Arrows wiring; sequential lessons; impact diagrams; contrasting/ablation examples; standalone cards;
-backward-designed inline quizzes; cases; asking the person; recording decisions; showing the page with `--verbose`; and
-the cold read checking both depth/trade-offs and unearned bloat).
+step 1: it holds the complete, limit-free teaching core (Scope every claim; Comprehensive, never padded; Trade-offs and
+alternatives; No Magic Arrows wiring; sequential lessons; impact diagrams; contrasting/ablation examples; standalone
+cards; backward-designed inline quizzes; cases; asking the person; recording decisions; showing the page with
+`--verbose`; and the cold read checking depth, trade-offs, scope and unearned bloat).
 
 `verbose-explain` only reads: it writes nothing inside the repository. A page's JSON data goes in a temporary directory
 outside the repository (in Antigravity, put the JSON under `<Artifact Directory Path>/scratch/<slug>.json`, render
@@ -24,9 +24,7 @@ directly with `--verbose --whole --out <Artifact Directory Path>/<slug>.html`, a
 - **A go-ahead** (a yes on a step the person already knows: commit, push, open a PR, act on what was just explained):
   ask it in one sentence, recommendation first, and stop here.
 - **Explicit chat-only request** (where the person explicitly asked for an inline chat explanation or interactive chat
-  walkthrough instead of a page): answer in chat using step 5's comprehensive chat format — full causal mechanism,
-  concrete wiring, impact diagram, contrasting/ablation examples, explicit alternatives & trade-offs matrix, and failure
-  playbook.
+  walkthrough instead of a page): answer in the chat in the order step 5 gives.
 - **Everything else (strong default for `verbose-explain`)**: draw a **`--verbose` interactive Flowtrace page** by every
   step below. Multi-part architectures, codebases, protocols, bugs, and trade-off comparisons become dramatically clearer
   with Guided sequential lessons, interactive click-to-trace diagrams, standalone cards, trade-off tables, collapsible
@@ -45,7 +43,7 @@ Prove every premise by [premises.md](../premises.md): trace the real path from e
 verify external behavior against primary docs, and for a bug prove the root cause (and what rules out competing causes).
 Mark any premise you cannot prove plainly where it is used, and under `Still open` on a page.
 
-Before planning lessons, collect six concrete assets:
+Before planning lessons, collect seven concrete assets:
 
 1. **The whole-system causal & spatial boundary map**: every containment zone, interacting component, knob/threshold,
    store, input, feedback loop, and downstream impact.
@@ -68,6 +66,8 @@ Before planning lessons, collect six concrete assets:
    meaningful branch.
 6. **Key source, config & operational excerpts (`file:line` or primary references)**: exact annotated code/config
    slices, rule/policy matrices, derivations, and CLI/debugging runbooks for collapsible `deep` panels.
+7. **The variants** (by `verbose-teaching.md`'s Scope every claim): each variant this code runs in, and the setting in
+   code or config that picks each one.
 
 Done when you can explain *why* every design exists, *how* every wire works down to exact config/code lines, *which*
 alternatives exist and exactly when each wins, *how* the system comes alive and fails, and *what* remains unsolved.
@@ -151,18 +151,19 @@ order`.
 
 ## 5. Show it
 
-- **In the chat** (only when the user explicitly asked for a chat-only reply): never compress into a shallow summary,
-  and never pad with filler. Structure cleanly with:
-  1. **Mental model & exact wiring**: forcing problem, full causal mechanism, and every concrete boundary gate (routing,
-     both sides of access/auth, return path, prerequisite side-calls) with exact `file:line` or primary references.
-  2. **What impacts what**: a clear Mermaid (`flowchart LR` / `TD`) or ASCII boundary/causal diagram with concrete gate
-     and trigger labels (no magic arrows).
-  3. **Concrete worked & contrasting examples**: trace exact values through typical, minimal-pair contrast, boundary,
-     and missing-piece ablation cases.
-  4. **Alternatives & trade-offs**: a structured table comparing the chosen approach against serious alternatives
-     (mechanism, exact crossover conditions where each wins, downsides/failure modes, and switching cost).
-  5. **Levers, lifecycle/failure playbook & open limits**: both directions of key knobs, bootstrap/recovery pitfalls,
-     exact `file:line` code/config excerpts where applicable, and honest unsolved limits.
+- **In the chat** (only when the user explicitly asked for a chat-only reply): give the answer this shape, in this
+  order. `--verbose` caps none of its parts, but the depth comes from the table and the example, never from more parts:
+  1. **A verdict on the person's own guess**: "Yes, it's X", "Partly" or "Not quite". If an earlier answer was wrong,
+     correct it next, before anything new. If they made no guess, start with the distinction.
+  2. **The key distinction**: the one difference the question turns on, such as "the lock file picks the exact
+     version; the manifest's range only says which versions may be picked".
+  3. **One table whose rows are cases, or one worked example**: each row or step one situation and what happens in it.
+     For a trade-off question, the rows are what runs today and each serious option, with when it wins and what it
+     costs.
+  4. **A one-line takeaway** the person can repeat.
+  When code settles the point, quote its line itself; `file:line` sits beside it as a pointer, never instead of it.
+  When the person is lost, change the form, not the amount: try a table, a picture, or an analogy shown next to the
+  real mechanism, and don't add more mechanisms. Simplify by leaving things out, never by bending a fact.
 - **As a page**: validate and draw **immediately** with **`--verbose`** by `verbose-teaching.md`'s Show the page:
   `node <page.mjs> explain <file.json> --verbose` — do **not** make the person wait for the cold read before seeing v1.
   Fix every line-numbered structural, safety, or integrity failure until `page.mjs` succeeds. In Antigravity, render
@@ -170,19 +171,22 @@ order`.
   Path>/<slug>.html` and register it with the 1-line `edit_file` (`ArtifactMetadata` with `UserFacing: true`,
   `RequestFeedback: false`) so it publishes interactively in ~1 second without copying HTML chunks through `write_file`.
 
-  Start the cold read (step 6) right after publishing v1 (in the same turn). If the page asks for a decision, also ask
-  the decision in the chat right away (recommendation first), noting that picking an option on the page copies its
-  answer (`A · …`) so the person can read and answer while the cold read runs.
+  Start step 6's fact check and cold read right after publishing v1 (in the same turn). If the page asks for a
+  decision, also ask the decision in the chat right away (recommendation first), noting that picking an option on the
+  page copies its answer (`A · …`) so the person can read and answer while the checks run.
 
-## 6. Read it cold
+## 6. Check the facts and read it cold
 
-Run one fresh cold-read subagent by `verbose-teaching.md`'s Read it cold (which checks standalone cards, wiring depth /
-no magic arrows, missing trade-offs or alternatives, unearned bloat or repetition, quiz coverage/consistency, and
-decision gaps). Fix every genuine gap **and** cut any flagged repetition, then redraw with `--verbose` and show the
-updated page at the same link.
+Check every claim on the page against its source by [premises.md](../premises.md)'s Check after writing, in a pass
+separate from the cold read. At the same time, run one fresh cold-read subagent by `verbose-teaching.md`'s Read it cold
+(which checks standalone cards, wiring depth / no magic arrows, missing trade-offs or alternatives, unearned bloat or
+repetition, words that point at nothing, built vs proposed, variant scope, overclaims, questions the page doesn't
+answer, quiz coverage/consistency, and decision gaps). Fix every false claim and genuine gap **and** cut any flagged
+repetition, then redraw with `--verbose` and show the updated page at the same link.
 
 ## 7. After an answer or a comment
 
 Update the JSON by `verbose-teaching.md`'s After an answer or a comment: record any answered choice or flipped call as
 `"chose"` under `Already settled` with `node <page.mjs> now`, sweep the whole page so no card, diagram, trade-off
-table, example, or quiz still describes the old behavior, and redraw once with `--verbose`.
+table, example, or quiz still describes the old behavior, fix every error of the kind the person flagged, and redraw
+once with `--verbose`.

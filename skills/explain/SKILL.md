@@ -8,9 +8,9 @@ description: Teach how code, a system, a change, a bug or a technical concept wo
 `explain` builds a deep, predictive mental model of a concept, codebase, change, bug, or decision through **sequential
 lessons** that combine **high-cohesion causal prose**, **interactive impact diagrams**, **standalone step-by-step
 walkthrough cards**, **multiple contrasting examples**, **collapsible deep dives**, and **inline quizzes**. Read
-[teaching.md](../teaching.md) in full before step 1: it holds the shared teaching core (depth without walls of text,
-sequential lessons, impact diagrams, contrasting examples, standalone cards, backward-designed inline quizzes, cases,
-asking the person, recording decisions, showing the page, and the cold read).
+[teaching.md](../teaching.md) in full before step 1: it holds the shared teaching core (scoping every claim, depth
+without walls of text, sequential lessons, impact diagrams, contrasting examples, standalone cards, backward-designed
+inline quizzes, cases, asking the person, recording decisions, showing the page, and the cold read).
 
 `explain` only reads: it writes nothing inside the repository. A page's JSON data goes in a temporary directory outside
 the repository (in Antigravity, put the JSON under `<Artifact Directory Path>/scratch/<slug>.json`, render directly with
@@ -22,7 +22,7 @@ step in `teaching.md`'s Show the page — never copy rendered HTML chunks throug
 - **A go-ahead** (a yes on a step the person already knows: commit, push, open a PR, act on what was just explained):
   ask it in one sentence, recommendation first, and stop here.
 - **A focused single-concept question** with nothing to choose (where the person asks a quick, bounded question and
-  didn't ask for a lesson page): answer in the chat with real depth by step 5's chat guide — never a cryptic one-liner.
+  didn't ask for a lesson page): answer in the chat in the order step 5 gives, short, and offer a page for more depth.
 - **Everything else** — teaching a concept, mechanism, or codebase, explaining how parts impact each other, walking
   through a multi-step flow or bug, comparing before and after, or asking the person to make a choice that belongs to
   them (by `teaching.md`'s Asking the person): draw a **page** by every step below. In the Claude app,
@@ -40,7 +40,7 @@ Prove every premise by [premises.md](../premises.md): trace the real path from t
 outside behavior in its own docs, and for a bug prove the root cause (and what rules out competing causes). Mark any
 premise you cannot prove plainly where it is used, and under `Still open` on a page.
 
-Before planning lessons, collect five concrete assets:
+Before planning lessons, collect six concrete assets:
 1. **The whole-system causal & boundary map**: every containment zone, interacting component, knob/threshold, store,
    input, and downstream impact (including feedback loops and shared state).
 2. **Every boundary hop's concrete wiring ("No Magic Arrows")**: for every connection between components, record the
@@ -54,6 +54,8 @@ Before planning lessons, collect five concrete assets:
    behavior and **"missing one wiring piece" ablation counter-examples** showing the exact failure symptom.
 5. **Key source & config excerpts (`file:line`)** (when explaining a codebase): the exact annotated slices of real code,
    rules, policies, or CLI runbooks worth putting in collapsible `deep` panels so nothing critical is glossed over.
+6. **The variants** (by `teaching.md`'s Scope every claim): each variant this code runs in, and the setting in code
+   or config that picks each one.
 
 Done when you can explain *why* the design exists **and** *how every wire/rule actually works* down to concrete config
 lines, every premise is proved or marked unproved, and you have the causal graph, lifecycle order, and concrete values
@@ -134,35 +136,40 @@ quiz with mechanistic per-option `why`, and any `choice` sits after `Lessons, in
 
 ## 5. Show it
 
-- **In the chat** (only for focused single-concept questions that don't need a full lesson page): never give a terse
-  telegram or a hand-waving summary. Structure the reply clearly with:
-  1. **The mental model & exact wiring**: what problem forces this design, the core causal rule (explicit *"because…
-     therefore…"* bridges), and — whenever components communicate across a boundary — **every concrete gate** (routing,
-     both sides of access/auth rules, return path, prerequisite side-calls) with exact `file:line` citations.
-  2. **What impacts what**: a concise Mermaid (`flowchart LR`) or ASCII causal/dependency diagram showing inputs,
-     knobs, components, and downstream effects (with real gate/rule labels, no magic arrows).
-  3. **Concrete worked examples (2–3 contrasting cases)**: trace actual values through the typical path AND at least
-     one boundary/contrast or "missing one piece" failure case so the reader sees where behavior flips or breaks.
-  4. **Levers & failure mode**: what breaks first and, when explaining code/config, the exact `file:line` excerpt.
+- **In the chat** (only for focused single-concept questions that don't need a full lesson page): keep the answer
+  short, in this order, and offer a page if the person wants more depth:
+  1. **A verdict on the person's own guess**: "Yes, it's X", "Partly" or "Not quite". If an earlier answer was wrong,
+     correct it next, before anything new. If they made no guess, start with the distinction.
+  2. **The key distinction**: the one difference the question turns on, such as "the lock file picks the exact
+     version; the manifest's range only says which versions may be picked".
+  3. **One small table whose rows are cases, or one worked example**: each row or step one situation and what happens
+     in it.
+  4. **A one-line takeaway** the person can repeat.
+  When code settles the point, quote its line itself; `file:line` sits beside it as a pointer, never instead of it.
+  When the person is lost, change the form, not the amount: try a table, a picture, or an analogy shown next to the
+  real mechanism, and don't add more mechanisms. Simplify by leaving things out, never by bending a fact.
 - **As a page**: draw and show it **immediately** by `teaching.md`'s Show the page (`node <page.mjs> explain
   <file.json>`) — do **not** make the person wait for the cold read before seeing v1! Fix any line-numbered check
   failures until `page.mjs` succeeds. In Antigravity, render directly with `--whole --out <Artifact Directory
   Path>/<slug>.html` and register it with the 1-line `edit_file` (`ArtifactMetadata` with `UserFacing: true`,
   `RequestFeedback: false`) so it publishes interactively in ~1 second without copying HTML chunks through `write_file`.
 
-  Start the cold read (step 6) right after publishing v1 (in the same turn). If the page asks for a decision, also ask
-  the decision in the chat right away (recommendation first), noting that picking an option on the page copies its
-  answer (`A · …`) so the person can read and answer while the cold read runs.
+  Start step 6's fact check and cold read right after publishing v1 (in the same turn). If the page asks for a
+  decision, also ask the decision in the chat right away (recommendation first), noting that picking an option on the
+  page copies its answer (`A · …`) so the person can read and answer while the checks run.
 
-## 6. Read it cold
+## 6. Check the facts and read it cold
 
-Run one fresh cold-read subagent by `teaching.md`'s Read it cold. Fix any unstated leaps, cross-references, missing
-`Names`, **magic arrows or glossed-over wiring/setup mechanics**, **shallow/terse passages missing causal bridges,
-contrasting/ablation examples, or impact diagrams**, quiz coverage gaps, contradictions, or decision-changing gaps, then
+Check every claim on the page against its source by [premises.md](../premises.md)'s Check after writing, in a pass
+separate from the cold read. At the same time, run one fresh cold-read subagent by `teaching.md`'s Read it cold. Fix
+any false claims, unstated leaps, cross-references, missing `Names`, **magic arrows or glossed-over wiring/setup
+mechanics**, **shallow/terse passages missing causal bridges, contrasting/ablation examples, or impact diagrams**,
+words that point at nothing, proposals not marked "not built", lines true in only some variants that don't say which,
+overclaims, questions the page doesn't answer, quiz coverage gaps, contradictions, or decision-changing gaps, then
 redraw and show the page at the same link.
 
 ## 7. After an answer or a comment
 
 Update the JSON by `teaching.md`'s After an answer or a comment: record any answered choice or flipped call as
 `"chose"` under `Already settled` with `node <page.mjs> now`, sweep the whole page so no card, diagram, example, or
-quiz says the old behavior, and redraw once.
+quiz says the old behavior, fix every error of the kind the person flagged, and redraw once.
