@@ -6,10 +6,10 @@ read, this file removes artificial length, paragraph, frame, diagram, and lesson
 reader builds **complete predictive mastery** and understands **serious competing alternatives and trade-offs** — while
 strictly forbidding filler, padding, or artificial complexity.
 
-Parts: The reader · Show how it works · Comprehensive, never padded · Trade-offs and alternatives · Sequential lessons ·
-Diagrams: showing where pieces sit and what impacts what · Multiple examples and contrasting cases · Standalone cards ·
-Inline quizzes · Cases · Charts · Asking the person · Recording each decision · Show the page · A fresh subagent · Read
-it cold · After an answer or a comment · Before reading the code
+Parts: The reader · Show how it works · Scope every claim · Comprehensive, never padded · Trade-offs and alternatives ·
+Sequential lessons · Diagrams: showing where pieces sit and what impacts what · Multiple examples and contrasting
+cases · Standalone cards · Inline quizzes · Cases · Charts · Asking the person · Recording each decision · Show the
+page · A fresh subagent · Read it cold · After an answer or a comment · Before reading the code
 
 ## The reader
 
@@ -31,6 +31,9 @@ People build complete mastery — and get that unmistakable *"I really get it no
   - **Short, direct, concrete sentences**: one idea per sentence, active voice, concrete actors and verbs — never dense
     noun piles or textbook prose that forces a second read. Open each sentence from what the reader already holds from
     the previous sentence (**given → new**) so their eyes glide straight through.
+  - **Every *it*, *they*, *this*, *that* and *the X* points at something already named**: "The loader checks the
+    schema once. After that it trusts them" leaves the reader asking what *them* is. Write "After that it trusts every
+    row it reads."
   - **Intuition and the core insight before formal details**: show the naive approach breaking concretely, state the
     *one* simple underlying insight that makes the fix obvious, and tie every rule and trade-off back to that insight —
     so messy details feel inevitable instead of feeling like trivia to memorize.
@@ -97,6 +100,43 @@ it.
 5. **Walk through a worked example.** Explain how it works by working an example step by step: start with the
    smallest version the reader can check by hand, show the actual values at each step, check the result on a few
    concrete cases, then scale up to the real case.
+6. **Make the example exercise the rule.** The example hits the case the rule exists for: the tie for a tie-breaker,
+   the boundary for a limit, the failure for a guard. "The narrowest matching route wins" needs a path that two routes
+   both match. With `/users/*` listed before `/users/42`, the path `/users/42` fits both, and `/users/42` wins although
+   it comes second. A path that only one route fits shows a match, not the rule. Test: would a reader holding the
+   likely wrong rule (here, "the first listed route wins") predict a different ending? If not, pick another example.
+
+## Scope every claim
+
+A line can hold in production but not in dev, describe a proposal rather than today's code, or hold except for work
+cut off half-way. The reader can't tell which unless the page says so.
+
+1. **Name the variants a line is true for.** Before writing, list everything that can change a fact here: environment
+   (local, dev, staging, production), platform or OS, version (of the code, a dependency, the runtime or browser), a
+   config flag or setting, a vendor default versus a value set in code, and size or scale. Say once on the page what a
+   line means when it names no variant ("a line that names no environment means production", or "a line that names no
+   platform holds on all of them"). Every line, example, diagram, trade-off table and quiz that is true in only some
+   variants names them, and shows the setting that picks the variant: "Nightly backups run in production, where
+   `backups: true`. Dev sets it to `false`, so a restore drill in dev finds nothing." Label only where the variants
+   differ, since a label on every line hides the ones that matter.
+2. **Say what runs today before what you propose.** A recommendation first says what happens today, then the change.
+   The change is tagged "not built" wherever it appears: prose, tables, examples, diagrams and the chat. Say once what
+   a line with no tag means (on an explanation, what runs today). A table of changes or alternatives gets a Today
+   column ("Today: the import stops at the first bad row" beside "Not built: skip bad rows and list them at the end").
+   On an explanation page a `choice` has no `today` chart, so write what happens today into its `question`. Then check
+   each verb for a second meaning. "Add", "would", "switch on" and "keep" can make a built thing sound like a to-do
+   ("add a retry" about a CLI that already retries), and the present tense can make a proposal sound built. Name who or
+   what does each action, and say plainly whether it already runs.
+3. **Word a claim only as strong as its evidence.** Walk every guarantee ("nothing is lost", "always", "never",
+   "every") through the moment it is most likely to break, from the user's side: a request that arrives while a
+   setting is changing, a file half written when the CLI is killed, a save caught mid-failure. Then state its limit in
+   the same sentence. "The editor never loses your text" becomes "Text is safe once the draft saves, every 2 s, but
+   what you typed after the last save is lost if the tab crashes."
+4. **Keep the scoping words when you shorten.** A gist, a caption, a table cell or a quiz that condenses a longer
+   source keeps the words that scope each fact: who does it, when, in which variant, and, for a number, whether it is
+   fixed or comes from a formula. "One worker per two CPUs, at least 2" never shrinks to "2 workers": that is the
+   number on a 4-CPU laptop, and a 16-CPU build machine runs 8. State the formula, then one machine's value as its
+   example.
 
 ## Comprehensive, never padded
 
@@ -420,9 +460,12 @@ cold like someone who didn't write the work.
 ## Read it cold
 
 Once the v1 page is shown, start one fresh subagent (on a faster model if the harness lets you choose) with the data
-file's path and this brief:
+file's path and this brief. Fill `<questions>` with every question the person has asked; for each thing the
+person misread, the question that would catch it ("Is the nightly backup built today?"); and for each lesson, one
+question the page must let a reader answer ("Which route handles `/users/42`?"). Write them as plain questions that
+say nothing of who asked or why, so the read stays cold.
 
-> You have never seen this project or this conversation. Read `<path>`. List, under six headings:
+> You have never seen this project or this conversation. Read `<path>`. List, under eleven headings:
 > 1. "Not standalone": any card (`frame`, `example`, `diagram`, or `quiz`) with an unstated math/logic/encoding leap, a
 >    backward or forward reference ("from step 2", "as above"), a missing value, or an unexplained term not in `Names`.
 > 2. "Too shallow or magic arrows": any lesson that stays high-level while glossing over concrete implementation,
@@ -442,20 +485,42 @@ file's path and this brief:
 >    phrasing, abrupt topic jumps lacking a given→new bridge, or technical jargon used without an immediate plain-English
 >    definition), any claim that contradicts another part, or any quiz whose answer requires a fact not explicitly taught
 >    in that lesson's visible content (never rely solely on a collapsed `deep` panel to answer a quiz).
-> 6. "Before deciding": any question you would have to ask before deciding or acting, neither answered nor listed under
->    Still open.
+> 6. "Points at nothing": any *it*, *they*, *this*, *that* or *the X* whose thing was not named before it.
+> 7. "Built or proposed": any line, table row, example or diagram node you can't mark from the page alone as running
+>    today or as a proposal, and any verb ("add", "would", "switch on", "keep") that could mean either "already runs"
+>    or "still to do".
+> 8. "True only in some variants": any line, example, diagram, trade-off table or quiz whose environment, platform,
+>    version, setting or size you would have to guess, and whether the page says what a line means when it names none.
+> 9. "Overclaims": any "always", "never", "every" or "nothing is lost" with no stated limit. For each, name the moment
+>    it is most likely to break (a request in flight, a file half written when the process dies) and say whether the
+>    page says what happens then.
+> 10. "Not answered": first answer each question below from the page alone, quoting the words you used. Then list here
+>     each one the page doesn't settle, so that you couldn't answer or had to guess: `<questions>`
+> 11. "Before deciding": any question you would have to ask before deciding or acting, neither answered nor listed
+>     under Still open.
 > Quote the exact words each item is about, and mark an item "changes the decision" when its answer could change what
-> you would decide or do. Reply "Clear" when all six are empty.
+> you would decide or do. Always answer the questions. Reply "Clear" when all eleven headings are empty.
+
+The cold reader never sees the source, so it checks only that the page is clear, says where each line holds, and
+agrees with itself. Whether each claim is true is checked in a separate pass against the source, by
+[premises.md](premises.md)'s Check after writing. Compare its answers to the questions with the source too: an answer
+the page led it to get wrong is a gap like any listed one.
 
 Fix every genuine gap **and** trim any flagged repetition or filler (never the causal prose, naive pitfall or core
-insight), then redraw with `--verbose` and show the page at the same link, saying concisely what changed. One round is
-enough.
+insight). Check every fact a fix adds against its source the same way. Then redraw with `--verbose` and show the page
+at the same link, saying concisely what changed. One round is enough.
 
 ## After an answer or a comment
 
 Write in everything the person's message brings, then sweep the whole page (title, overview, diagrams, lessons, explain
 prose, frames, examples, trade-off tables, cases, deep dives, quizzes, choices, Already settled, Names) so no card or
 quiz still describes the replaced behavior. Redraw once with `--verbose`.
+
+**Fix the kind, not only the instance.** When the person flags one error, name its kind, sweep the whole page and the
+chat for that kind before replying, and say what was swept. Suppose the person asks what *it* is in "the parser drops
+it when the header is missing". The kind is a word that points at nothing named, so check every *it*, *they*, *this*,
+*that* and *the X*, and reply "That error has a kind, words that point at nothing named: I checked the page and the
+chat and fixed 3 more." When a chat answer corrects something a page says, fix the page in the same turn.
 
 ## Before reading the code
 
