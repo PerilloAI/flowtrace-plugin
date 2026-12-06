@@ -5,17 +5,17 @@ description: Plan a change before any code as a sequence of standalone, guided l
 
 # Plan flows, as sequential lessons
 
-The plan is a JSON file, `docs/plans/<change>.json`, written as [plan-format.md](plan-format.md) describes, with its
-fingerprint and approval. `page.mjs` (`../../page/page.mjs` from this skill's folder) checks it and draws the
-interactive page (Guided one-step-at-a-time view with a sticky progress strip and an "All steps" toggle), so you write
-only JSON and never raw page HTML. The author works through the steps in order, traces impact diagrams and contrasting
-examples, checks understanding with each step's inline quiz, answers open questions, flips any of Claude's calls they'd
-change, and approves.
+The plan is a JSON page file, `docs/plans/<change>.json`, and one file per step, `docs/plans/<change>/steps/NN.json`,
+written as [plan-format.md](plan-format.md) describes, with its fingerprint and approval. `page.mjs`
+(`../../page/page.mjs` from this skill's folder) checks them and draws the interactive page (Guided one-step-at-a-time
+view with a sticky progress strip and an "All steps" toggle), so you write only JSON and never raw page HTML. The author
+works through the steps in order, traces impact diagrams and contrasting examples, checks understanding with each step's
+inline quiz, answers open questions, flips any of Claude's calls they'd change, and approves.
 
 Read [teaching.md](../teaching.md) in full before step 1. It holds the shared teaching core: depth without walls of
 text, sequential lessons, interactive impact diagrams, contrasting worked examples, standalone cards (concrete values,
 zero unstated leaps, zero cross-references, automatic inline card terms), backward-designed inline quizzes, cases,
-asking the person, recording decisions, showing the page, and the cold read.
+asking the person, recording decisions, showing the page, one subagent writing each step, and the cold read.
 `plan-flows` adds four plan-specific mechanics:
 
 - **Research for a better way** (step 1): subagents look up established practices before the plan is written; a better
@@ -30,8 +30,8 @@ asking the person, recording decisions, showing the page, and the cold read.
 
 Then check the session by `teaching.md`'s Before reading the code.
 
-While planning, write only the plan file and its notes (`docs/plans/<change>.notes.md`). The author commits when they
-choose, on the branch they're on.
+While planning, write only the plan's files (the plan file, and its steps' files and briefs in `docs/plans/<change>/`)
+and its notes (`docs/plans/<change>.notes.md`). The author commits when they choose, on the branch they're on.
 
 ## 1. Read the code, and find how the change is best done
 
@@ -116,14 +116,18 @@ Read [plan-format.md](plan-format.md) and [blocks.md](../../page/blocks.md) befo
 (named after the change in kebab-case, never the branch). Follow one primary worked example consistently across every
 step, supplemented by contrasting examples where thresholds or edge cases flip behavior.
 
+You plan the steps and write the plan file; a fresh subagent writes each step's file, by `teaching.md`'s One subagent
+writes each lesson or step. Never write a step yourself. Items 1, 4, 5 and 6 are yours. Items 2 and 3 are the rules each
+step's writer follows, so from them you choose only what its brief needs.
+
 1. **Sequence the steps first**: order everything to be built from the thinnest working end-to-end slice first, each
    later step adding one focused piece, testing `unknown` as early as possible. Read the step titles in order: they
    must tell the whole story with no forward dependencies.
-2. **Design each step's inline `quiz` first** (backward design, by `teaching.md`'s Inline quizzes): pick the one
-   concrete forward-prediction, fault-isolation ("debug this broken setup"), or ablation ("what breaks if X is
+2. **The writer designs the step's inline `quiz` first** (backward design, by `teaching.md`'s Inline quizzes): pick the
+   one concrete forward-prediction, fault-isolation ("debug this broken setup"), or ablation ("what breaks if X is
    missing?") question that checks this step's core mechanism or wiring, write its standalone visual scenario (`shows`),
    3 options of equal length, and mechanistic per-option misconception feedback (`why`, ≤ 90 words).
-3. **Write each step** with genuine mechanistic and wiring depth plus scannable progressive disclosure:
+3. **The writer then writes the step** with genuine mechanistic and wiring depth plus scannable progressive disclosure:
    - **Picture (`shows`) & `gist`**: the step's headline outcome/visual (so even `"The gist only"` tells a visual
      story) + a 2–3 sentence gist (≤ 90 words, plain English: problem → mechanism → payoff). Avoid copying the exact
      same picture into Frame 1 unless Frame 1 shows the starting state before transformation.
@@ -149,13 +153,20 @@ step, supplemented by contrasting examples where thresholds or edge cases flip b
    - **Inline quiz (`quiz`)**: verify every value, formula and term needed to answer it is visible right in this step's
      visible cards (never only inside a collapsed `deep` panel).
    - **Observable check (`see`)**: what the author can actually observe when the step works, in the example's values.
-4. **Write `whole` last, placed first**: `problem`, `gets`, `shows`, `for`, `in`, `out`, `assumes`, optional `unknown`,
-   `asking`, and optional `map`, followed by an interactive system-impact **`diagram`** (and/or a high-level `chart`)
-   under `The whole thing` showing how the change ripples across parts, stores, and callers. While any question is open,
-   write steps assuming the recommended option and say so in `whole.asking`.
-5. **Write `Already settled` and `Names`**: record every decision (`said`, `rule`, `claude` with `alternatives`, and
-   `wrongIf` on the 1–2 Claude calls most likely to be wrong), and put every non-obvious term in alphabetical `Names`
-   (with `usual` formal names where applicable).
+4. **Write the plan file before the writers start**, so each can check its step in place: `whole` (`problem`, `gets`,
+   `shows`, `for`, `in`, `out`, `assumes`, optional `unknown`, `asking`, and optional `map`), an interactive
+   system-impact **`diagram`** (and/or a high-level `chart`) under `The whole thing` showing how the change ripples
+   across parts, stores, and callers, `What will happen, in order` naming every step's file, `Already settled` (every
+   decision: `said`, `rule`, `claude` with `alternatives`, and `wrongIf` on the 1–2 Claude calls most likely to be
+   wrong), and `Names` (every non-obvious term, alphabetical, with `usual` formal names where applicable). While any
+   question is open, steps assume the recommended option, and `whole.asking` says so.
+5. **Brief each step's writer and start them all at once**, by `teaching.md`'s One subagent writes each lesson or step.
+   Besides what that section lists, a step's brief gives: the research findings and the code readers' traces it rests
+   on (by their place in the notes file); the cases it makes come true, with each existing `where`; any question it
+   asks the author, with its number (numbers stay unique across the plan); its `trade`, if it has one; whether it
+   carries `"unknown": true`; and its `see`.
+6. **Once every writer has replied**, finish by that section, and make `whole` match the steps as written (it is read
+   first but written to fit them).
 
 Every external number (price, limit, size, benchmark) must link its source or state what it is estimated from.
 
@@ -176,8 +187,9 @@ changes since their last read are outlined.
 5. **Ask at once** after a new plan's first drawing: tell the author in chat how many questions are open (without
    re-listing them) and note that they can step through the lessons, explore impact diagrams, answer each step's check,
    pick options / flip calls on the page (copied as `1 A, call 2 B`), comment, and approve.
-6. **Apply cold-read fixes** (wording/depth/diagram/standalone/quiz gaps directly on an unapproved plan; propose first
-   in chat on an already-approved plan), redraw once at the same link, and state in one line what changed.
+6. **Apply cold-read fixes** (wording/depth/diagram/standalone/quiz gaps on an unapproved plan, each in the file it is
+   in by `teaching.md`'s One subagent writes each lesson or step; propose first in chat on an already-approved plan),
+   redraw once at the same link, and state in one line what changed.
 
 ## 4. Answer each comment and answer
 
@@ -186,7 +198,8 @@ Reply in chat to comments with what changes or why it stays. For question answer
 
 1. Run `node <page.mjs> now` and record `{ "who": "<author>", "how": "chose", "at": "<moment>", "text": "<chosen>" }`
    under `Already settled` (replacing the flipped call if a flip).
-2. Update affected steps, diagrams, examples, cases, quizzes, and `trade`, removing answered questions.
+2. Update affected steps, diagrams, examples, cases, quizzes, and `trade`, each in its step's file, removing answered
+   questions.
 3. Sweep the entire plan by `teaching.md`'s After an answer or a comment so nothing reflects the old choice, then
    redraw once (step 3). On an approved plan, follow step 6.
 
@@ -210,15 +223,15 @@ directly):
 Any edit after approval (author comment, build discovery, false premise, or validation fix) updates the plan without
 requiring a full re-approval cycle because every change is outlined and shown with the code:
 
-1. Edit the affected steps, diagrams, examples, cases and quizzes, and add a numbered entry at the top of
-   `Plan changes` (newest first): what changed, why, and who.
+1. Edit the affected steps, diagrams, examples, cases and quizzes in their steps' files, and add a numbered entry at the
+   top of `Plan changes` (newest first): what changed, why, and who.
 2. Update `approved` with the new fingerprint (`node <page.mjs> fingerprint`) and tail ` · after plan change <n>`, then
    draw (step 3).
 
 ## 7. Build to the plan, step by step
 
 Check the plan's steps and `Already settled` before asking the author anything during the build. Track progress in
-top-level `build` (outside the fingerprint).
+top-level `build` in the plan file (outside the fingerprint).
 
 Build each step in order, one at a time:
 

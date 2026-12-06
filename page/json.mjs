@@ -4,6 +4,7 @@ export class PageError extends Error {
   constructor(line, message) {
     super(`line ${line}: ${message}`);
     this.line = line;
+    this.said = message;
   }
 }
 

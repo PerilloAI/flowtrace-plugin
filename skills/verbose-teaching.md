@@ -9,7 +9,8 @@ strictly forbidding filler, padding, or artificial complexity.
 Parts: The reader · Show how it works · Scope every claim · Comprehensive, never padded · Trade-offs and alternatives ·
 Sequential lessons · Diagrams: showing where pieces sit and what impacts what · Multiple examples and contrasting
 cases · Standalone cards · Inline quizzes · Cases · Charts · Asking the person · Recording each decision · Show the
-page · A fresh subagent · Read it cold · After an answer or a comment · Before reading the code
+page · A fresh subagent · One subagent writes each lesson or step · Read it cold · After an answer or a comment ·
+Before reading the code
 
 ## The reader
 
@@ -457,15 +458,63 @@ Start one the way this harness starts one (in Claude Code, the Agent tool with a
 `invoke_subagent` with a read-only research agent). Give it only its brief, with nothing from this chat, so it reads
 cold like someone who didn't write the work.
 
+## One subagent writes each lesson or step
+
+Only where a skill's steps call for it. A page's data is a page file and one file per lesson or step. The page file,
+`<page>.json`, names each in order by its path from the page file's folder: `{ "lesson": "<page>/lessons/01.json" }`
+on an explanation, `{ "step": "<page>/steps/01.json" }` on a plan, each inside the folder named after the page file
+([blocks.md](../page/blocks.md), The file). Each lesson's or step's file is written by its own fresh subagent, never by
+the skill. One writer working through every lesson leaves gaps: later lessons thinned to get them done, facts gathered
+but never put on a card, quizzes resting on a fact only the writer's notes hold. A writer with one file gives it its
+whole attention, and no writer touches another's file. The skill does everything else as it did: the research, reading
+the code, proving premises, planning the sequence, the page file, drawing, the fact check and the cold read.
+
+1. **Write the page file first**, naming every lesson's or step's file in order, so each writer can check its own file
+   in place before the others exist.
+2. **Write one brief per file** to `<page>/briefs/NN.md`. The writer sees nothing of this chat, so the brief holds
+   everything its file needs: the reader and what they must be able to do afterwards; every title in order with this one
+   marked, with a line on what each earlier one teaches (this one may build on it, but each card still passes the
+   Standalone card test) and what each later one owns (so this one leaves it there); the one mental model this one
+   builds; its quiz's kind (forward prediction, fault isolation, ablation or trade-off judgment) and answer letter,
+   chosen so letters vary across the page; every proved fact it rests on, each with its `file:line` or primary source
+   and the line itself quoted; the worked example's values and its contrasting, boundary and missing-piece cases; the
+   wiring of every boundary hop it draws; the variants and the setting that picks each; its slice of the Trade-offs &
+   Alternatives Map; each premise not proved, marked so; where those facts came from (files, tests, docs, research
+   notes) so the writer can read further; the terms `Names` already defines, to use word for word; and the `pictures` it
+   may `use`. A fact left out of the brief is a fact the file can't teach.
+3. **Start every writer in one message**, so all run at once: one fresh subagent per file (by A fresh subagent), on
+   your own model, never a faster one, since the writing is the work. Give each this brief, with the paths filled in:
+
+   > You write one lesson or step of a page, and nothing else. Read `<this file>` in full, `<premises.md>`, `<the
+   > skill's SKILL.md>` for what a lesson or step holds, and `<blocks.md>`. Then read your brief, `<brief>`, and the
+   > sources it names. Where a fact you need is missing, read further and prove it by premises.md before you write it;
+   > mark plainly any premise you cannot prove. Design the quiz first, with the kind and answer letter the brief gives,
+   > then write the full layered depth so every fact the quiz needs sits in visible content. Write the lesson or step as
+   > one JSON object, its keys at the top level, to `<its file>`, and no other file. Check it with `node <page.mjs>
+   > explain <page file> --only <its file> --verbose` and fix every failure it names until it passes. Reply with: each
+   > term you used that the brief's names don't hold, with a one-line plain definition; each fact you added beyond the
+   > brief, with its source; each premise you could not prove; and anything you found that contradicts the brief.
+
+4. **Then finish the page.** Settle each contradiction or unproved premise a writer reports against the source yourself.
+   Add the writers' new terms to `Names`, one entry per term, worded once. Draw the page with `--verbose`. Fix what
+   spans files yourself: a term defined two ways, two lessons or steps teaching the same thing, answer letters that
+   don't vary, a failure that names the page file.
+
+Every later change to a lesson or step goes in its own file: the fact check's, the cold read's, a person's answer or
+comment, a plan change. Make small fixes yourself (a wrong fact, a term, a word that points at nothing). A lesson or
+step that is too shallow, lacks a case, example or diagram, or has a quiz resting on a fact it never teaches goes back
+to a fresh writer with its brief and the list of gaps, never to a rewrite of your own.
+
 ## Read it cold
 
-Once the v1 page is shown, start one fresh subagent (on a faster model if the harness lets you choose) with the data
+Once the v1 page is shown, start one fresh subagent (on a faster model if the harness lets you choose) with the page
 file's path and this brief. Fill `<questions>` with every question the person has asked; for each thing the
 person misread, the question that would catch it ("Is the nightly backup built today?"); and for each lesson, one
 question the page must let a reader answer ("Which route handles `/users/42`?"). Write them as plain questions that
 say nothing of who asked or why, so the read stays cold.
 
-> You have never seen this project or this conversation. Read `<path>`. List, under eleven headings:
+> You have never seen this project or this conversation. Read `<path>` and each lesson's or step's file it
+> names, in its order. List, under eleven headings:
 > 1. "Not standalone": any card (`frame`, `example`, `diagram`, or `quiz`) with an unstated math/logic/encoding leap, a
 >    backward or forward reference ("from step 2", "as above"), a missing value, or an unexplained term not in `Names`.
 > 2. "Too shallow or magic arrows": any lesson that stays high-level while glossing over concrete implementation,
@@ -512,9 +561,10 @@ at the same link, saying concisely what changed. One round is enough.
 
 ## After an answer or a comment
 
-Write in everything the person's message brings, then sweep the whole page (title, overview, diagrams, lessons, explain
-prose, frames, examples, trade-off tables, cases, deep dives, quizzes, choices, Already settled, Names) so no card or
-quiz still describes the replaced behavior. Redraw once with `--verbose`.
+Write in everything the person's message brings, each change in the file it belongs in (a lesson's or step's own file,
+or the page file), then sweep the whole page (title, overview, diagrams, lessons, explain prose, frames, examples,
+trade-off tables, cases, deep dives, quizzes, choices, Already settled, Names) so no card or quiz still describes the
+replaced behavior. Redraw once with `--verbose`.
 
 **Fix the kind, not only the instance.** When the person flags one error, name its kind, sweep the whole page and the
 chat for that kind before replying, and say what was swept. Suppose the person asks what *it* is in "the parser drops

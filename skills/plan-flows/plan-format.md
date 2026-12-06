@@ -1,7 +1,8 @@
 # The plan file
 
 A plan is `docs/plans/<change>.json`, where `<change>` names the change in kebab-case (`export-dates-in-utc`), never
-the branch. `page.mjs` checks every rule marked **checked** below and renders the interactive page (Guided one-step-at-
+the branch, and one file per step, `docs/plans/<change>/steps/NN.json`, which the plan file names in order (step,
+below). `page.mjs` checks every rule marked **checked** below and renders the interactive page (Guided one-step-at-
 a-time mode with sticky progress strip, interactive impact diagrams, contrasting examples, collapsible deep dives,
 inline card terms, per-step quizzes, and an "All steps" toggle). It uses strict JSON as [blocks.md](../../page/blocks.md)
 specifies and follows [teaching.md](../teaching.md).
@@ -27,8 +28,9 @@ specifies and follows [teaching.md](../teaching.md).
 
 ## The fingerprint and approval
 
-The **fingerprint** is the 7-character `git hash-object` of the plan without `approved`, `reviewPage`, and `build`
-(`node <page.mjs> fingerprint docs/plans/<change>.json`).
+The **fingerprint** is the 7-character `git hash-object` of the plan, each step's file in its place, without
+`approved`, `reviewPage`, and `build` (`node <page.mjs> fingerprint docs/plans/<change>.json`). Editing any step's file
+changes it.
 
 The **approval** is `"approved": "<who> · <YYYY-MM-DDTHH:MM:SS±HH:MM> · <fingerprint>"` (using `node <page.mjs> now`),
 optionally followed by ` · after plan change <n>` or ` · after plan-check`. **Checked**.
@@ -41,7 +43,7 @@ present, and no other headings are allowed:
 1. `The whole thing`: one `whole` first, plus optionally at most one `chart` and/or one interactive `diagram` of the
    parts and what impacts what.
 2. `Plan changes`: only after an approved plan has changed (newest first).
-3. `What will happen, in order`: one `step` per build step in order, and nothing else.
+3. `What will happen, in order`: one `{ "step": "<change>/steps/NN.json" }` per build step in order, and nothing else.
 4. `Already settled`: one `settled` table.
 5. `Names`: alphabetical `names` glossary (also auto-surfaced right inside every frame, example, diagram, and quiz card
    that uses them).
@@ -68,10 +70,12 @@ present, and no other headings are allowed:
 
 ## step
 
-Each step is a sequential lesson in build order:
+Each step is a sequential lesson in build order, in a file of its own, `docs/plans/<change>/steps/NN.json`, written by
+its own subagent ([teaching.md](../teaching.md), One subagent writes each lesson or step). The plan file names it
+under `What will happen, in order` as `{ "step": "<change>/steps/01.json" }`; the file holds the step itself:
 
 ```json
-{ "step": {
+{
   "title": "Read every letter on a page, with where it sits",
   "label": "Letters",
   "shows": { "html": ["…"] },
@@ -131,7 +135,7 @@ Each step is a sequential lesson in build order:
   },
   "see": "1,210 letters, each in its place, matching the page by eye",
   "unknown": true
-} }
+}
 ```
 
 - `title`, optional `label` (1–3 words for the sticky progress strip), `shows` (+ optional `caption`), and `gist`

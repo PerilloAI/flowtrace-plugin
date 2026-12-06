@@ -2,13 +2,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { observation } from "../observations/observation.mjs";
 import { formatJson, readJson } from "./json.mjs";
-import { readDocument } from "./read.mjs";
+import { PARTS, readDocument } from "./read.mjs";
 import { inline } from "./render.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -28,6 +28,27 @@ const sampleQuiz = (answer = "A", overrides = {}) => ({
   answer,
   ...overrides,
 });
+
+// Writes a page's data the way a skill keeps it: the page file, and each lesson or step in a file of its own in the
+// folder named after the page, which the page file names by its path. `format` writes each file's text.
+const writePage = (file, data, format = (v) => `${formatJson(v)}\n`) => {
+  const page = structuredClone(data);
+  const name = path.basename(file, ".json");
+  const counts = {};
+  for (const s of Array.isArray(page.sections) ? page.sections : []) {
+    for (const item of Array.isArray(s.content) ? s.content : []) {
+      const kind = Object.keys(item ?? {}).find((k) => k in PARTS);
+      if (!kind || typeof item[kind] !== "object") continue;
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      const ref = `${name}/${PARTS[kind]}/${String(counts[kind]).padStart(2, "0")}.json`;
+      mkdirSync(path.join(path.dirname(file), name, PARTS[kind]), { recursive: true });
+      writeFileSync(path.join(path.dirname(file), ref), format(item[kind]));
+      item[kind] = ref;
+    }
+  }
+  writeFileSync(file, format(page));
+  return file;
+};
 
 // A repository with one commit holding orders.ts, and a plan that changes exportOrder in it.
 function repo() {
@@ -115,11 +136,25 @@ const caseCols = (data) => {
 
 const write = (dir, data) => {
   const file = path.join(dir, "docs/plans/retry.json");
-  writeFileSync(file, `${formatJson(data)}\n`);
+  writePage(file, data);
   return file;
 };
 const draw = (dir, kind, file, ...args) => spawnSync(process.execPath, [script, kind, path.join(dir, file), ...args], { encoding: "utf8" });
-const lineOf = (file, words) => readFileSync(file, "utf8").split("\n").findIndex((l) => l.includes(words)) + 1;
+// Where words first stand in a page's data, the page file first and then each lesson's or step's file, and that place
+// as a failure names it: "retry.json line 12", "retry/steps/01.json line 40".
+const lineOf = (file, words) => {
+  const home = path.join(path.dirname(file), path.basename(file, ".json"));
+  const parts = existsSync(home) ? readdirSync(home, { recursive: true }).filter((f) => f.endsWith(".json")).sort().map((f) => path.join(home, f)) : [];
+  for (const f of [file, ...parts]) {
+    const n = readFileSync(f, "utf8").split("\n").findIndex((l) => l.includes(words)) + 1;
+    if (n) return { f, n };
+  }
+  return { f: file, n: 0 };
+};
+const at = (file, words, plus = 0) => {
+  const { f, n } = lineOf(file, words);
+  return `${path.relative(path.dirname(file), f).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} line ${n + plus}`;
+};
 
 test("a plan that passes every check is drawn, and the page shows each of its steps and its inline quiz", () => {
   const dir = repo();
@@ -210,14 +245,14 @@ test("an explanation's choice takes no today", () => {
   const dir = repo();
   const data = JSON.parse(readFileSync(path.join(here, "fixtures/explain.json"), "utf8"));
   const choice = data.sections.flatMap((s) => s.content).find((n) => n.choice).choice;
-  writeFileSync(path.join(dir, "explain.json"), `${formatJson(data)}\n`);
+  writePage(path.join(dir, "explain.json"), data);
   const out = path.join(dir, "page.html");
   const run = draw(dir, "explain", "explain.json", "--out", out);
   assert.equal(run.status, 0, run.stderr);
   assert.ok(!readFileSync(out, "utf8").includes("How it works today"));
 
   choice.today = [{ text: "Ana sees \"Export failed\"", kind: "start" }];
-  writeFileSync(path.join(dir, "explain.json"), `${formatJson(data)}\n`);
+  writePage(path.join(dir, "explain.json"), data);
   const refused = draw(dir, "explain", "explain.json", "--out", out);
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /only a plan's question for the author takes "today"/);
@@ -231,7 +266,7 @@ test("a case's step that exists today, whose name the code doesn't have, stops t
   const out = path.join(dir, "page.html");
   const run = draw(dir, "plan", "docs/plans/retry.json", "--out", out);
   assert.equal(run.status, 1);
-  assert.match(run.stderr, new RegExp(`line ${lineOf(file, '"loadOrders"')}: "where": "loadOrders" is on a step that exists today`));
+  assert.match(run.stderr, new RegExp(`${at(file, '"loadOrders"')}: "where": "loadOrders" is on a step that exists today`));
   assert.equal(existsSync(out), false);
 });
 
@@ -244,7 +279,7 @@ test("every broken rule is reported at once, each with its line", () => {
   const file = write(dir, data);
   const run = draw(dir, "plan", "docs/plans/retry.json", "--out", path.join(dir, "page.html"));
   assert.equal(run.status, 1);
-  assert.match(run.stderr, new RegExp(`line ${lineOf(file, '"today": [')}: a case's "today" is how it runs now, so its steps take no "mark"`));
+  assert.match(run.stderr, new RegExp(`${at(file, '"today": [')}: a case's "today" is how it runs now, so its steps take no "mark"`));
   assert.match(run.stderr, /Claude's call lists in "alternatives" what else the author could pick/);
   assert.match(run.stderr, /a step's "gist" is 90 words or fewer; this one is 95/);
 });
@@ -255,7 +290,7 @@ test("the fingerprint leaves out approved, reviewPage, build and spacing, and a 
   const fp = draw(dir, "fingerprint", "docs/plans/retry.json").stdout.trim();
   assert.match(fp, /^[0-9a-f]{7}$/);
   const file = path.join(dir, "docs/plans/retry.json");
-  writeFileSync(file, JSON.stringify({ ...plan(), approved: `Ana · 2026-11-01T09:30:00-05:00 · ${fp}`, reviewPage: "https://example.com/p", build: [{ state: "now" }] }));
+  writePage(file, { ...plan(), approved: `Ana · 2026-11-01T09:30:00-05:00 · ${fp}`, reviewPage: "https://example.com/p", build: [{ state: "now" }] }, JSON.stringify);
   assert.equal(draw(dir, "fingerprint", "docs/plans/retry.json").stdout.trim(), fp);
   const out = path.join(dir, "page.html");
   const run = draw(dir, "plan", "docs/plans/retry.json", "--out", out);
@@ -267,7 +302,7 @@ test("the fingerprint leaves out approved, reviewPage, build and spacing, and a 
   assert.ok(html.includes("Accepted with the plan, 2026-11-01 09:30:00 -05:00"));
   assert.ok(!html.includes('class="flip"'));
 
-  writeFileSync(file, JSON.stringify({ ...plan(), approved: `Ana · 2026-11-01 · ${fp}` }));
+  writePage(file, { ...plan(), approved: `Ana · 2026-11-01 · ${fp}` }, JSON.stringify);
   const dated = draw(dir, "plan", "docs/plans/retry.json", "--out", out);
   assert.equal(dated.status, 1);
   assert.match(dated.stderr, /"approved" is "<who> · <YYYY-MM-DDTHH:MM:SS±HH:MM> · <fingerprint>"/);
@@ -347,7 +382,7 @@ test("a flow's modal is the script's, so a page where the script doesn't run has
 const drawn = (data) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "page-review-"));
   const file = path.join(dir, "review.json");
-  writeFileSync(file, data);
+  writePage(file, JSON.parse(data));
   const run = spawnSync(process.execPath, [script, "explain", file, "--out", path.join(dir, "page.html")], { encoding: "utf8" });
   return { run, html: run.status === 0 ? readFileSync(path.join(dir, "page.html"), "utf8") : "" };
 };
@@ -366,7 +401,8 @@ test("an explanation's flows stay drawn in full", () => {
 test("an explanation renders sequential lessons in Guided mode with progress strip, standalone cards, inline quizzes, and decision after lessons", () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "page-test-"));
   const out = path.join(dir, "page.html");
-  const run = spawnSync(process.execPath, [script, "explain", path.join(here, "fixtures/explain.json"), "--out", out, "--whole"], { encoding: "utf8" });
+  const file = writePage(path.join(dir, "explain.json"), JSON.parse(readFileSync(path.join(here, "fixtures/explain.json"), "utf8")));
+  const run = spawnSync(process.execPath, [script, "explain", file, "--out", out, "--whole"], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   const meta = JSON.parse(run.stdout);
   assert.equal(meta.lessons, 2);
@@ -435,13 +471,142 @@ test("an explanation refuses a choice placed before Lessons, in order, and enfor
   assert.match(nonLessonInSection.run.stderr, /Lessons, in order holds only lessons, in sequential order/);
 });
 
+test("each lesson and step is read from its own file, named by its path inside the page's folder, and a failure in it names that file", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "page-test-"));
+  const file = path.join(dir, "e.json");
+  const data = JSON.parse(readFileSync(path.join(here, "fixtures/explain.json"), "utf8"));
+  const lessons = (d) => d.sections.find((s) => s.heading === "Lessons, in order").content;
+  const explain = () => spawnSync(process.execPath, [script, "explain", file, "--out", path.join(dir, "page.html")], { encoding: "utf8" });
+  const refusedAt = (words, message) => {
+    const run = explain();
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, new RegExp(`${at(file, words)}: ${message}`));
+  };
+
+  writePage(file, data);
+  assert.equal(explain().status, 0);
+
+  const page = JSON.parse(readFileSync(file, "utf8"));
+  lessons(page)[1] = { lesson: lessons(data)[1].lesson };
+  writeFileSync(file, `${formatJson(page)}\n`);
+  refusedAt('"lesson": {', 'each lesson is written in a file of its own, and named here by its path from this file\'s folder: "lesson": "e/lessons/01.json"');
+
+  for (const [ref, message] of [
+    ["../outside.json", '"\\.\\./outside\\.json" is not a \\.json file inside e/, the folder named after this file'],
+    ["e/lessons/01.json", '"e/lessons/01\\.json" is named twice: each lesson has a file of its own'],
+    ["e/lessons/09.json", '"e/lessons/09\\.json" is not there'],
+  ]) {
+    lessons(page)[1] = { lesson: ref };
+    writeFileSync(file, `${formatJson(page)}\n`);
+    const run = explain();
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, new RegExp(`e\\.json line \\d+: ${message}`));
+  }
+
+  lessons(page)[1] = { lesson: "e/lessons/02.json" };
+  writeFileSync(file, `${formatJson(page)}\n`);
+  writeFileSync(path.join(dir, "e/lessons/02.json"), '{\n  "title": "x",\n  "gist": "y",\n}\n');
+  const broken = explain();
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /e\/lessons\/02\.json line 4: /);
+
+  writePage(file, data);
+  const second = path.join(dir, "e/lessons/02.json");
+  const lesson = JSON.parse(readFileSync(second, "utf8"));
+  lesson.quiz.answer = "D";
+  writeFileSync(second, `${formatJson(lesson)}\n`);
+  const wrong = explain();
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stderr, /e\/lessons\/02\.json line \d+: /);
+  assert.doesNotMatch(wrong.stderr, /e\.json line/);
+});
+
+test("--only checks one lesson's file in its page before the other lessons exist, and reports only what is wrong in it", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "page-test-"));
+  const file = writePage(path.join(dir, "e.json"), JSON.parse(readFileSync(path.join(here, "fixtures/explain.json"), "utf8")));
+  const second = path.join(dir, "e/lessons/02.json");
+  const lesson = JSON.parse(readFileSync(second, "utf8"));
+  rmSync(path.join(dir, "e/lessons/01.json"));
+  const only = (ref) => spawnSync(process.execPath, [script, "explain", file, "--only", ref, "--out", path.join(dir, "page.html")], { encoding: "utf8" });
+
+  const ok = only(second);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.deepEqual(JSON.parse(ok.stdout), { checked: second });
+  assert.equal(existsSync(path.join(dir, "page.html")), false, "--only draws nothing");
+
+  lesson.gist = Array(100).fill("word").join(" ");
+  writeFileSync(second, `${formatJson(lesson)}\n`);
+  const long = only(second);
+  assert.equal(long.status, 1);
+  assert.match(long.stderr, new RegExp(`${at(file, '"gist": "word')}: a lesson's "gist" is 90 words or fewer`));
+  assert.doesNotMatch(long.stderr, /01\.json/);
+
+  const none = only(path.join(dir, "e/lessons/07.json"));
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /e\.json line 1: this file names no lesson or step at "e\/lessons\/07\.json"/);
+});
+
+test("--only reports a failure in the checked file however its path is written, and never another file's", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "page-test-"));
+  const file = writePage(path.join(dir, "e.json"), JSON.parse(readFileSync(path.join(here, "fixtures/explain.json"), "utf8")));
+  const only = (...args) => spawnSync(process.execPath, [script, "explain", file, "--only", ...args], { encoding: "utf8" });
+  const first = path.join(dir, "e/lessons/01.json");
+  const second = path.join(dir, "e/lessons/02.json");
+  const lesson = JSON.parse(readFileSync(first, "utf8"));
+  lesson.gist = Array(100).fill("word").join(" ");
+  writeFileSync(first, `${formatJson(lesson)}\n`);
+
+  const clean = only(realpathSync(second));
+  assert.equal(clean.status, 0, clean.stderr);
+  const long = only(realpathSync(first));
+  assert.equal(long.status, 1);
+  assert.match(long.stderr, /e\/lessons\/01\.json line \d+: a lesson's "gist" is 90 words or fewer/);
+
+  writeFileSync(second, '{\n  "title": "x",\n}\n');
+  const broken = only(second);
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /e\/lessons\/02\.json line 3: /);
+
+  const bare = spawnSync(process.execPath, [script, "explain", file, "--only"], { encoding: "utf8" });
+  assert.equal(bare.status, 2);
+  assert.equal(bare.stdout, "", "--only with no file draws nothing");
+});
+
+test("on a plan, --only checks one step's file, and a step's own rule names that file", () => {
+  const dir = repo();
+  const data = plan();
+  step(data).unknown = true;
+  write(dir, data);
+  const file = path.join(dir, "docs/plans/retry.json");
+  const only = spawnSync(process.execPath, [script, "plan", file, "--only", path.join(dir, "docs/plans/retry/steps/01.json")], { encoding: "utf8" });
+  assert.equal(only.status, 1);
+  assert.match(only.stderr, new RegExp(`${at(file, '"unknown": true')}: "unknown": true marks the step that tests "whole"'s "unknown"`));
+  delete step(data).unknown;
+  write(dir, data);
+  const ok = spawnSync(process.execPath, [script, "plan", file, "--only", path.join(dir, "docs/plans/retry/steps/01.json")], { encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+});
+
+test("a plan's fingerprint holds every step's file, so editing a step after approval shows", () => {
+  const dir = repo();
+  write(dir, plan());
+  const fp = draw(dir, "fingerprint", "docs/plans/retry.json").stdout.trim();
+  const stepFile = path.join(dir, "docs/plans/retry/steps/01.json");
+  const s = JSON.parse(readFileSync(stepFile, "utf8"));
+  writeFileSync(stepFile, JSON.stringify(s));
+  assert.equal(draw(dir, "fingerprint", "docs/plans/retry.json").stdout.trim(), fp, "spacing in a step's file changes nothing");
+  s.see = "order-1042.csv after two retries";
+  writeFileSync(stepFile, `${formatJson(s)}\n`);
+  assert.notEqual(draw(dir, "fingerprint", "docs/plans/retry.json").stdout.trim(), fp);
+});
+
 test("an explanation records each decision the way a plan does, and Claude's call stands until it is flipped", () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "page-test-"));
   const file = path.join(dir, "e.json");
   const run = (settled) => {
     const data = JSON.parse(readFileSync(path.join(here, "fixtures/explain.json"), "utf8"));
     data.sections.find((s) => s.heading === "Already settled").content[0].settled = settled;
-    writeFileSync(file, formatJson(data));
+    writePage(file, data);
     return spawnSync(process.execPath, [script, "explain", file, "--out", path.join(dir, "p.html")], { encoding: "utf8" });
   };
   const refused = run([{ who: "Ana", text: "Retry only a timeout" }]);
@@ -590,13 +755,13 @@ test("a picture drawn once at the top of the file is shown by each step that nam
     return again.stderr;
   };
   const csteps = (data) => caseCols(data).map((c) => c.steps[0]);
-  refused((d) => { csteps(d)[0].shows.use = "order 7"; }, (file) => new RegExp(`line ${lineOf(file, '"use": "order 7"')}: "use": "order 7" names no picture under "pictures"`));
+  refused((d) => { csteps(d)[0].shows.use = "order 7"; }, (file) => new RegExp(`${at(file, '"use": "order 7"')}: "use": "order 7" names no picture under "pictures"`));
   refused((d) => { for (const s of csteps(d)) delete s.shows; }, () => /the picture "order 1042, ready" is shown by no step/);
   refused((d) => { csteps(d)[0].shows.html = ["<b>1042</b>"]; }, () => /a "shows" naming a picture with "use" takes no "html" or "from"/);
-  const unsafe = refused((d) => { d.pictures["order 1042, ready"].html[1] = '<tr><td onclick="go()">1042</td></tr>'; }, (file) => new RegExp(`line ${lineOf(file, "onclick")}: a picture holds no \`onclick\``));
+  const unsafe = refused((d) => { d.pictures["order 1042, ready"].html[1] = '<tr><td onclick="go()">1042</td></tr>'; }, (file) => new RegExp(`${at(file, "onclick")}: a picture holds no \`onclick\``));
   assert.equal(unsafe.split("a picture holds no `onclick`").length - 1, 1, "a named picture's problem is reported once, though two steps show it");
   const copied = (d) => { csteps(d)[1].shows = { html: [...d.pictures["order 1042, ready"].html] }; };
-  refused(copied, (file) => new RegExp(`this picture is written out at line ${lineOf(file, '"order 1042, ready": {')} too: draw it once under "pictures"`));
+  refused(copied, (file) => new RegExp(`this picture is written out at line ${lineOf(file, '"order 1042, ready": {').n} too: draw it once under "pictures"`));
 });
 
 test("a picture that runs, loads or styles anything, holds an id, or leaves a tag open is refused at its line", () => {
@@ -611,12 +776,12 @@ test("a picture that runs, loads or styles anything, holds an id, or leaves a ta
   const file = write(dir, data);
   const run = draw(dir, "plan", "docs/plans/retry.json", "--out", path.join(dir, "page.html"));
   assert.equal(run.status, 1);
-  assert.match(run.stderr, new RegExp(`line ${lineOf(file, "open.gif")}: a picture holds no \`<img>\``));
-  assert.match(run.stderr, new RegExp(`line ${lineOf(file, "open.gif")}: a picture holds no \`src\``));
-  assert.match(run.stderr, new RegExp(`line ${lineOf(file, "<style>")}: a picture holds no \`<style>\``));
-  assert.match(run.stderr, new RegExp(`line ${lineOf(file, "onclick")}: a picture holds no \`id\``));
-  assert.match(run.stderr, new RegExp(`line ${lineOf(file, "onclick")}: a picture holds no \`onclick\``));
-  assert.match(run.stderr, new RegExp(`line ${lineOf(file, "left open")}: \`<span>\` is never closed`));
+  assert.match(run.stderr, new RegExp(`${at(file, "open.gif")}: a picture holds no \`<img>\``));
+  assert.match(run.stderr, new RegExp(`${at(file, "open.gif")}: a picture holds no \`src\``));
+  assert.match(run.stderr, new RegExp(`${at(file, "<style>")}: a picture holds no \`<style>\``));
+  assert.match(run.stderr, new RegExp(`${at(file, "onclick")}: a picture holds no \`id\``));
+  assert.match(run.stderr, new RegExp(`${at(file, "onclick")}: a picture holds no \`onclick\``));
+  assert.match(run.stderr, new RegExp(`${at(file, "left open")}: \`<span>\` is never closed`));
 });
 
 test("a flow's step takes no picture", () => {
@@ -631,7 +796,7 @@ const explainedQuiz = (change) => {
   const data = JSON.parse(readFileSync(path.join(here, "fixtures/explain.json"), "utf8"));
   change(data.sections.find((s) => s.heading === "Lessons, in order").content[0].lesson.quiz, data);
   const file = path.join(dir, "explain.json");
-  writeFileSync(file, `${formatJson(data)}\n`);
+  writePage(file, data);
   const out = path.join(dir, "page.html");
   const run = spawnSync(process.execPath, [script, "explain", file, "--out", out], { encoding: "utf8" });
   return { file, run, html: run.status === 0 ? readFileSync(out, "utf8") : "" };
@@ -705,7 +870,7 @@ test("a question for the author draws the example: on a step of today in a plan,
   const out = path.join(dir, "page.html");
   const bare = draw(dir, "plan", "docs/plans/retry.json", "--out", out);
   assert.equal(bare.status, 1);
-  assert.match(bare.stderr, new RegExp(`line ${lineOf(file, '"choices": [') + 1}: a question for the author draws its case as a picture \\("shows"\\) on a step of "today"`));
+  assert.match(bare.stderr, new RegExp(`${at(file, '"choices": [', 1)}: a question for the author draws its case as a picture \\("shows"\\) on a step of "today"`));
 
   choice.today[0].shows = shown;
   write(dir, data);
@@ -717,7 +882,7 @@ test("a question for the author draws the example: on a step of today in a plan,
 
   const explained = JSON.parse(readFileSync(path.join(here, "fixtures/explain.json"), "utf8"));
   for (const o of explained.sections.flatMap((s) => s.content).find((n) => n.choice).choice.options) for (const st of o.steps) delete st.shows;
-  writeFileSync(path.join(dir, "explain.json"), `${formatJson(explained)}\n`);
+  writePage(path.join(dir, "explain.json"), explained);
   const refused = draw(dir, "explain", "explain.json", "--out", out);
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /a choice draws its case as a picture \("shows"\) on a step of an option's chart/);
@@ -814,7 +979,7 @@ function drawnFixture(change = () => {}) {
   const data = JSON.parse(readFileSync(path.join(here, "fixtures/plan.json"), "utf8"));
   change(data);
   const file = path.join(dir, "docs/plans/read-invoice-words.json");
-  writeFileSync(file, `${formatJson(data)}\n`);
+  writePage(file, data);
   const out = path.join(dir, "page.html");
   const run = spawnSync(process.execPath, [script, "plan", file, "--out", out], { encoding: "utf8" });
   return { run, file, html: run.status === 0 ? readFileSync(out, "utf8") : "" };
@@ -909,7 +1074,7 @@ test("a step has its picture, gist, how, quiz and see; a short gist; a full trad
   refusedPlan((d) => { delete step(d).quiz; }, /step needs "quiz"/);
   refusedPlan((d) => { delete step(d).see; }, /step needs "see"/);
   refusedPlan((d) => { delete step(d).trade.costs; }, /trade needs "costs"/);
-  refusedPlan((d) => { step(d).trade.costs = "Nothing"; }, (file) => new RegExp(`line ${lineOf(file, '"costs": "Nothing"')}: a trade-off's "costs" says what the choice costs`));
+  refusedPlan((d) => { step(d).trade.costs = "Nothing"; }, (file) => new RegExp(`${at(file, '"costs": "Nothing"')}: a trade-off's "costs" says what the choice costs`));
   refusedPlan((d) => { step(d).gist = Array.from({ length: 91 }, () => "word").join(" "); }, /a step's "gist" is 90 words or fewer; this one is 91/);
   refusedPlan((d) => { step(d).how.more = [{ h3: "A subheading" }]; }, /each item of "more" is one of/);
   refusedPlan((d) => { step(d).cases.push({ case: step(d).cases[1] }); }, /"case" is not a key here; sections\.1\.content\.0\.step\.cases\.2 takes "title"/);
@@ -1302,7 +1467,7 @@ test("--verbose lifts upper word, count, and diagram-size ceilings while keeping
     const dir = mkdtempSync(path.join(os.tmpdir(), "page-verbose-"));
     const file = path.join(dir, "verbose.json");
     const out = path.join(dir, "page.html");
-    writeFileSync(file, `${formatJson(data)}\n`);
+    writePage(file, data);
     const run = spawnSync(process.execPath, [script, "explain", file, "--out", out, ...extraArgs], { encoding: "utf8" });
     return { run, html: run.status === 0 ? readFileSync(out, "utf8") : "" };
   };

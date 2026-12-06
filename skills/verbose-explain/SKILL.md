@@ -11,13 +11,13 @@ cases, or hand-wave alternatives and trade-offs. Read [verbose-teaching.md](../v
 step 1: it holds the complete, limit-free teaching core (Scope every claim; Comprehensive, never padded; Trade-offs and
 alternatives; No Magic Arrows wiring; sequential lessons; impact diagrams; contrasting/ablation examples; standalone
 cards; backward-designed inline quizzes; cases; asking the person; recording decisions; showing the page with
-`--verbose`; and the cold read checking depth, trade-offs, scope and unearned bloat).
+`--verbose`; one subagent writing each lesson; and the cold read checking depth, trade-offs, scope and unearned bloat).
 
-`verbose-explain` only reads: it writes nothing inside the repository. A page's JSON data goes in a temporary directory
-outside the repository (in Antigravity, put the JSON under `<Artifact Directory Path>/scratch/<slug>.json`, render
-directly with `--verbose --whole --out <Artifact Directory Path>/<slug>.html`, and register it via the 1-line
-`edit_file` + `ArtifactMetadata` step in `verbose-teaching.md`'s Show the page — never copy rendered HTML chunks through
-`write_file`).
+`verbose-explain` only reads: it writes nothing inside the repository. A page's JSON data (its page file, and each
+lesson's file and brief in the folder named after it) goes in a temporary directory outside the repository (in
+Antigravity, put the JSON under `<Artifact Directory Path>/scratch/<slug>.json`, render directly with `--verbose --whole
+--out <Artifact Directory Path>/<slug>.html`, and register it via the 1-line `edit_file` + `ArtifactMetadata` step in
+`verbose-teaching.md`'s Show the page — never copy rendered HTML chunks through `write_file`).
 
 ## 1. Choose the chat or a page
 
@@ -72,7 +72,7 @@ Before planning lessons, collect seven concrete assets:
 Done when you can explain *why* every design exists, *how* every wire works down to exact config/code lines, *which*
 alternatives exist and exactly when each wins, *how* the system comes alive and fails, and *what* remains unsolved.
 
-## 3. Plan as many sequential lessons as mastery genuinely needs (backward from each quiz)
+## 3. Plan as many sequential lessons as mastery genuinely needs (backward from each quiz) and brief a writer for each
 
 Break the explanation into **ordered, single-concept lessons (`1 → N`)** without compressing distinct subsystems into
 one cramped lesson. Simple topics may need 4–5 deep lessons; multi-subsystem architectures, end-to-end engineering
@@ -81,15 +81,19 @@ system map → core mechanics → concrete boundary wiring → lifecycle/setup �
 debugging & open problems). Keep every lesson centered on **one coherent mental model** so Guided mode stays focused
 and never depends on a later lesson.
 
+You plan the lessons; a fresh subagent writes each one (step 4). Items 1 and 4 are yours. Items 2 and 3 are the rules
+each lesson's writer follows, so from them you choose only what its brief needs: the quiz's kind and answer letter, and
+the facts, values and trade-offs its depth rests on.
+
 1. **Sequence the lessons**: read their titles in order — they should tell the complete causal, implementation,
    lifecycle, and trade-off story from start to finish with zero glossed-over jumps.
-2. **Design each lesson's inline `quiz` first** (by `verbose-teaching.md`'s Inline quizzes): rotate across **forward
-   prediction**, **fault isolation ("debug this broken setup")**, **ablation ("what breaks — or still works — when X is
-   absent?")**, and **trade-off judgment ("given these exact constraints, which design/setting holds up and why do the
-   alternatives fail?")**. Draw its standalone input/config state (`shows`), write 3 sharp options of similar length (1
-   right + 2 realistic misconceptions), and write thorough mechanistic `why` feedback for **every option**.
-3. **Design each lesson's layered depth (comprehensive, zero repetition across blocks)** so every fact needed for the
-   quiz sits explicitly in visible content while each block owns one distinct job:
+2. **The writer designs the lesson's inline `quiz` first** (by `verbose-teaching.md`'s Inline quizzes): rotate across
+   **forward prediction**, **fault isolation ("debug this broken setup")**, **ablation ("what breaks — or still works —
+   when X is absent?")**, and **trade-off judgment ("given these exact constraints, which design/setting holds up and
+   why do the alternatives fail?")**. Draw its standalone input/config state (`shows`), write 3 sharp options of similar
+   length (1 right + 2 realistic misconceptions), and write thorough mechanistic `why` feedback for **every option**.
+3. **The writer then designs the lesson's layered depth (comprehensive, zero repetition across blocks)** so every fact
+   needed for the quiz sits explicitly in visible content while each block owns one distinct job:
    - **`gist`**: crisp, scannable framing of problem → mechanism → payoff.
    - **`explain`**: full high-cohesion causal prose — as many focused paragraphs as the mechanism genuinely warrants.
      Unfold naive baseline → concrete failure → mechanism → both sides of every boundary hop → invariants → why this
@@ -116,12 +120,15 @@ and never depends on a later lesson.
      (annotated real code/config slices with `file:line`, full rule/protocol matrices, derivations, operational/
      debugging runbooks, extended trade-off analyses) — never dumping unannotated boilerplate and never hiding facts
      required for the lesson's `quiz` solely inside `deep`.
+4. **Brief each lesson's writer** by `verbose-teaching.md`'s One subagent writes each lesson or step, giving it every
+   asset from step 2 the lesson rests on, its slice of the Trade-offs & Alternatives Map included.
 
 ## 4. Write the page
 
-Write the JSON file following [blocks.md](../../page/blocks.md) (validated with `--verbose`), with `title`, `about`
-(repository/PR/files or topic), `pictures` (for any picture shown on 2+ cards), and these sections **in this exact
-order** (omitting empty optional sections):
+Write the page file following [blocks.md](../../page/blocks.md) (validated with `--verbose`), then start one writer per
+lesson by `verbose-teaching.md`'s One subagent writes each lesson or step. Never write a lesson yourself. The page file
+has `title`, `about` (repository/PR/files or topic), `pictures` (for any picture shown on 2+ cards), and these sections
+**in this exact order** (omitting empty optional sections):
 
 1. `In short` (or `What I'm asking` when a decision waits):
    - Plain overview stating the whole before the parts (what this is, why it exists / what fails without it, the core
@@ -129,7 +136,8 @@ order** (omitting empty optional sections):
    - **An interactive `diagram` (`What impacts what` / `System & boundary map`)** showing containment boundaries,
      components, knobs, stores, feedback loops, and downstream effects (paired with a `chart` if high-level sequencing
      also helps).
-2. `Lessons, in order` (required): as many sequential `lesson` blocks (`1 → N`) as genuine mastery needs. Each holds
+2. `Lessons, in order` (required): as many sequential lessons (`1 → N`) as genuine mastery needs, each named by its
+   file's path (`{ "lesson": "<page>/lessons/01.json" }`). Each lesson's file holds
    `title`, optional short `label`, `gist`, `explain`, visual walkthrough (`diagram`, `frames`, and/or `chart`),
    `examples`, optional `decides`, `breaks`, `more` (including Trade-offs & Alternatives tables where design choices
    matter), `cases`, `choices`, `deep`, and required inline **`quiz`** right at the end.
@@ -182,11 +190,12 @@ separate from the cold read. At the same time, run one fresh cold-read subagent 
 (which checks standalone cards, wiring depth / no magic arrows, missing trade-offs or alternatives, unearned bloat or
 repetition, words that point at nothing, built vs proposed, variant scope, overclaims, questions the page doesn't
 answer, quiz coverage/consistency, and decision gaps). Fix every false claim and genuine gap **and** cut any flagged
-repetition, then redraw with `--verbose` and show the updated page at the same link.
+repetition (each in the file it is in, by `verbose-teaching.md`'s One subagent writes each lesson or step), then redraw
+with `--verbose` and show the updated page at the same link.
 
 ## 7. After an answer or a comment
 
-Update the JSON by `verbose-teaching.md`'s After an answer or a comment: record any answered choice or flipped call as
-`"chose"` under `Already settled` with `node <page.mjs> now`, sweep the whole page so no card, diagram, trade-off
-table, example, or quiz still describes the old behavior, fix every error of the kind the person flagged, and redraw
-once with `--verbose`.
+Update the page file and the lessons' files by `verbose-teaching.md`'s After an answer or a comment: record any answered
+choice or flipped call as `"chose"` under `Already settled` with `node <page.mjs> now`, sweep the whole page so no card,
+diagram, trade-off table, example, or quiz still describes the old behavior, fix every error of the kind the person
+flagged, and redraw once with `--verbose`.

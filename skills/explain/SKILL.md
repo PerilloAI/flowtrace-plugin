@@ -10,12 +10,14 @@ lessons** that combine **high-cohesion causal prose**, **interactive impact diag
 walkthrough cards**, **multiple contrasting examples**, **collapsible deep dives**, and **inline quizzes**. Read
 [teaching.md](../teaching.md) in full before step 1: it holds the shared teaching core (scoping every claim, depth
 without walls of text, sequential lessons, impact diagrams, contrasting examples, standalone cards, backward-designed
-inline quizzes, cases, asking the person, recording decisions, showing the page, and the cold read).
+inline quizzes, cases, asking the person, recording decisions, showing the page, one subagent writing each lesson, and
+the cold read).
 
-`explain` only reads: it writes nothing inside the repository. A page's JSON data goes in a temporary directory outside
-the repository (in Antigravity, put the JSON under `<Artifact Directory Path>/scratch/<slug>.json`, render directly with
-`--whole --out <Artifact Directory Path>/<slug>.html`, and register it via the 1-line `edit_file` + `ArtifactMetadata`
-step in `teaching.md`'s Show the page — never copy rendered HTML chunks through `write_file`).
+`explain` only reads: it writes nothing inside the repository. A page's JSON data (its page file, and each lesson's file
+and brief in the folder named after it) goes in a temporary directory outside the repository (in Antigravity, put the
+JSON under `<Artifact Directory Path>/scratch/<slug>.json`, render directly with `--whole --out <Artifact Directory
+Path>/<slug>.html`, and register it via the 1-line `edit_file` + `ArtifactMetadata` step in `teaching.md`'s Show the
+page — never copy rendered HTML chunks through `write_file`).
 
 ## 1. Choose the chat or a page
 
@@ -61,22 +63,26 @@ Done when you can explain *why* the design exists **and** *how every wire/rule a
 lines, every premise is proved or marked unproved, and you have the causal graph, lifecycle order, and concrete values
 for both the primary trace and contrasting/ablation examples.
 
-## 3. Plan the sequential lessons (backward from each quiz)
+## 3. Plan the sequential lessons (backward from each quiz) and brief a writer for each
 
 Break the explanation into **ordered lessons (1 → N)** from whole-system architecture → concrete low-level wiring
 (routing, boundaries, rules, auth, protocols) → lifecycle/setup order (when non-trivial) → operational flows, edge
 cases, or change, so each lesson teaches **one focused concept all the way down to concrete mechanics** and never
-depends on a later lesson:
+depends on a later lesson.
+
+You plan the lessons; a fresh subagent writes each one (step 4). Items 1 and 4 are yours. Items 2 and 3 are the rules
+each lesson's writer follows, so from them you choose only what its brief needs: the quiz's kind and answer letter, and
+the facts and values its depth rests on.
 
 1. **Sequence the lessons**: read their titles in order — they should tell the complete causal and implementation story
    from start to finish without leaving low-level wiring or zero-to-live setup glossed over.
-2. **Design each lesson's inline `quiz` first** (by `teaching.md`'s Inline quizzes): pick the highest-leverage check
-   that proves the reader truly understands *how* and *why* the mechanism works — rotating across **forward
-   prediction**, **fault isolation ("debug this broken setup")**, and **ablation ("what breaks — or still works — when
-   X is absent?")** — draw its standalone input/config state (`shows`), write 3 options of similar length (1 right + 2
-   realistic misconceptions), and write a clear mechanistic `why` (≤ 90 words) for **every option**.
-3. **Design each lesson's layered depth (deep, not bloated — zero repetition across blocks)** so every fact needed for
-   the quiz sits explicitly in visible content without repeating the same story in every block:
+2. **The writer designs the lesson's inline `quiz` first** (by `teaching.md`'s Inline quizzes): pick the
+   highest-leverage check that proves the reader truly understands *how* and *why* the mechanism works — rotating across
+   **forward prediction**, **fault isolation ("debug this broken setup")**, and **ablation ("what breaks — or still
+   works — when X is absent?")** — draw its standalone input/config state (`shows`), write 3 options of similar length
+   (1 right + 2 realistic misconceptions), and write a clear mechanistic `why` (≤ 90 words) for **every option**.
+3. **The writer then designs the lesson's layered depth (deep, not bloated — zero repetition across blocks)** so every
+   fact needed for the quiz sits explicitly in visible content without repeating the same story in every block:
    - **`gist`** (2–3 sentences, ≤ 90 words): problem → mechanism → payoff.
    - **`explain`** (1–2 tight causal paragraphs; up to 4 max, ≤ 140 words each): spell out the mental model in plain
      words without skipping concrete mechanics — what breaks under the naive approach, the exact causal chain (*because
@@ -100,19 +106,23 @@ depends on a later lesson:
    - **`deep`**: add **1** focused collapsible **"Go deeper"** panel (2 only when genuinely distinct) holding the exact
      annotated `code`/config excerpt (`file:line`), rule/policy matrix, or setup CLI runbook — avoid dumping 100-line
      boilerplate files unless the person asked for full copy-paste code.
+4. **Brief each lesson's writer** by `teaching.md`'s One subagent writes each lesson or step, giving it every asset
+   from step 2 the lesson rests on.
 
 ## 4. Write the page
 
-Write one JSON file following [blocks.md](../../page/blocks.md), with `title`, `about` (repository/PR/files or topic),
-`pictures` (for any picture shown on 2+ cards), and these sections **in this exact order** (omitting empty optional
-sections):
+Write the page file following [blocks.md](../../page/blocks.md), then start one writer per lesson by `teaching.md`'s One
+subagent writes each lesson or step. Never write a lesson yourself. The page file has `title`, `about`
+(repository/PR/files or topic), `pictures` (for any picture shown on 2+ cards), and these sections **in this exact
+order** (omitting empty optional sections):
 
 1. `In short` (or `What I'm asking` when a decision waits):
    - 2–4 plain sentences giving the whole before the parts (what this is, why it exists / what fails without it, and
      what the reader will understand or decide, recommendation first if asking).
    - **An interactive `diagram` (`What impacts what` / `How the pieces fit`)** whenever the topic spans multiple
      interacting parts, parameters, stores, callers, or downstream effects (and/or a `chart` showing sequence/context).
-2. `Lessons, in order` (required): 1 or more sequential `lesson` blocks. Each holds:
+2. `Lessons, in order` (required): 1 or more sequential lessons, each named by its file's path (`{ "lesson":
+   "<page>/lessons/01.json" }`). Each lesson's file holds:
    - `title`, optional short `label` (for the sticky progress strip), and `gist` (≤ 90 words).
    - `explain` (1–3 high-cohesion causal paragraphs explaining *why* and *how*, recommended on every lesson).
    - `diagram` (interactive causal/impact graph whenever inputs/knobs/components influence downstream behavior).
@@ -161,15 +171,16 @@ quiz with mechanistic per-option `why`, and any `choice` sits after `Lessons, in
 ## 6. Check the facts and read it cold
 
 Check every claim on the page against its source by [premises.md](../premises.md)'s Check after writing, in a pass
-separate from the cold read. At the same time, run one fresh cold-read subagent by `teaching.md`'s Read it cold. Fix
-any false claims, unstated leaps, cross-references, missing `Names`, **magic arrows or glossed-over wiring/setup
-mechanics**, **shallow/terse passages missing causal bridges, contrasting/ablation examples, or impact diagrams**,
-words that point at nothing, proposals not marked "not built", lines true in only some variants that don't say which,
-overclaims, questions the page doesn't answer, quiz coverage gaps, contradictions, or decision-changing gaps, then
-redraw and show the page at the same link.
+separate from the cold read. At the same time, run one fresh cold-read subagent by `teaching.md`'s Read it cold. Fix any
+false claims, unstated leaps, cross-references, missing `Names`, **magic arrows or glossed-over wiring/setup
+mechanics**, **shallow/terse passages missing causal bridges, contrasting/ablation examples, or impact diagrams**, words
+that point at nothing, proposals not marked "not built", lines true in only some variants that don't say which,
+overclaims, questions the page doesn't answer, quiz coverage gaps, contradictions, or decision-changing gaps (each in
+the file it is in, by `teaching.md`'s One subagent writes each lesson or step), then redraw and show the page at the
+same link.
 
 ## 7. After an answer or a comment
 
-Update the JSON by `teaching.md`'s After an answer or a comment: record any answered choice or flipped call as
-`"chose"` under `Already settled` with `node <page.mjs> now`, sweep the whole page so no card, diagram, example, or
-quiz says the old behavior, fix every error of the kind the person flagged, and redraw once.
+Update the page file and the lessons' files by `teaching.md`'s After an answer or a comment: record any answered choice
+or flipped call as `"chose"` under `Already settled` with `node <page.mjs> now`, sweep the whole page so no card,
+diagram, example, or quiz says the old behavior, fix every error of the kind the person flagged, and redraw once.
