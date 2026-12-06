@@ -1,27 +1,34 @@
 # A page's data
 
-A page is drawn from a JSON file by `page.mjs`, in this folder. You write the file; the script checks it and draws the
-page, with its styles and its script, the same way every time. For causal and architecture graphs, write a declarative
-`diagram` block and `page.mjs` lays out and renders the interactive SVG automatically. The one raw HTML/SVG you write
-is a card's picture of concrete data or UI state (`shows`, below).
+A page is drawn from JSON files by `page.mjs`, in this folder: the page file, and one file for each lesson or step (The
+file, below). You write the files; the script checks them and draws the page, with its styles and its script, the same
+way every time. For causal and architecture graphs, write a declarative `diagram` block and `page.mjs` lays out and
+renders the interactive SVG automatically. The one raw HTML/SVG you write is a card's picture of concrete data or UI
+state (`shows`, below).
 
 ```sh
 node <this folder>/page.mjs plan docs/plans/<change>.json      # a plan (plan-flows, plan-check)
 node <this folder>/page.mjs explain <file>.json                # an explanation (explain)
 node <this folder>/page.mjs explain <file>.json --verbose      # comprehensive explanation with length/count caps lifted (verbose-explain)
+node <this folder>/page.mjs explain <file>.json --only <file>/lessons/03.json   # check one lesson's (or, with plan, one step's) file alone
 node <this folder>/page.mjs fingerprint docs/plans/<change>.json
 node <this folder>/page.mjs seen <file>.json
 node <this folder>/page.mjs now                                # this moment, as "at" and "approved" write it
 ```
 
-- **It checks first.** On a failure it prints every problem, each with its line in your file (a missing comma, a key
-  the format doesn't have, a broken rule), and writes nothing. Fix the file and run it again.
+- **It checks first.** On a failure it prints every problem, each with its file and its line there (a missing comma, a
+  key the format doesn't have, a broken rule), and writes nothing. Fix the file and run it again.
+- **`--only <file>` checks one lesson's or step's file** in its page before the others exist: the page file must name
+  it, the other lessons or steps are left out, only the failures in that file are printed, and nothing is drawn. It
+  prints `{ "checked": "<file>" }` when the file passes. What spans the page (answer letters that vary, a picture no
+  card shows) waits for the page's own drawing.
 - **It prints one line of JSON**: the page's path (`page`), and its counts: for a plan, `fingerprint`, `approved`,
   `cases`, `questions` (author choices), `quizzes`, `diagrams`, `minutes` (the whole page), `gist` (the gist alone),
   `steps` and `outlined`; for an explanation, `lessons`, `quizzes`, `diagrams`, `minutes` and `outlined`.
-- **It outlines what changed** since the person last read the page. `seen` keeps a copy of the file as they have read
-  it: run it when their message arrives, before you edit the file. Every drawing after outlines what differs from that
-  copy. `--since <copy.json>` compares with another copy.
+- **It outlines what changed** since the person last read the page. `seen` keeps a copy of the page, its lessons or
+  steps in it, as they have read it: run it when their message arrives, before you edit any of its files or a writer
+  starts rewriting one (it reads them all). Every drawing after outlines what differs from that copy. `--since
+  <copy.json>` compares with another copy `seen` kept.
 - **The page is an HTML fragment**, as Claude Code's Artifact tool and Codex's visualize skill take it. `--whole`
   writes a whole self-contained HTML document (for Antigravity HTML artifacts written directly with `--out <Artifact
   Directory Path>/<slug>.html` and registered via a 1-line `edit_file` + `ArtifactMetadata`, or for opening in a
@@ -71,7 +78,17 @@ node <this folder>/page.mjs now                                # this moment, as
 
 `pictures`, before `sections`, holds each picture more than one card shows (Pictures, below). A plan also takes
 `approved`, `reviewPage` and `build` (plan-format.md), and may open with `intro`, a `content` list before the first
-section. Each item of a `content` list is one object with one key:
+section.
+
+**Each lesson and each step is a file of its own**, so the subagent writing one never touches another's (teaching.md,
+One subagent writes each lesson or step). The page file names each, in order, by its path from the page file's folder,
+inside the folder named after the page file: `review.json` names `{ "lesson": "review/lessons/01.json" }`, and
+`docs/plans/retry.json` names `{ "step": "retry/steps/01.json" }`. The file holds the lesson or step itself, one object
+with its keys at the top level (`lesson` and plan-format.md's `step`, below), and every rule checks it in its place on
+the page. A lesson or step written out in the page file is refused, and so is a path outside that folder, one named
+twice, or one with no file. A failure in a lesson's or step's file names that file and its line.
+
+Each item of a `content` list is one object with one key:
 
 | Item | What it draws |
 |---|---|
@@ -84,11 +101,11 @@ section. Each item of a `content` list is one object with one key:
 | `{ "examples": [ … ] }` | contrasting and varied worked example cards (below) |
 | `{ "chart": { … } }` | a branching top-to-bottom flowchart (below) |
 | `{ "case": { … } }` | one situation: `title`, `gets`, and `today` beside `after` for a change or `steps` for how something works (teaching.md, Cases); on a plan, only inside a step |
-| `{ "lesson": { … } }` | on an explanation: one sequential lesson with causal prose, impact diagram, walkthrough, contrasting examples, deep dives, and an inline `quiz` (below) |
+| `{ "lesson": "<page>/lessons/01.json" }` | on an explanation: one sequential lesson, in its own file, with causal prose, impact diagram, walkthrough, contrasting examples, deep dives, and an inline `quiz` (below) |
 | `{ "flow": { … } }` | a way in through the code, step by step (on an explanation only; never on a plan) |
 | `{ "choice": { … } }` | a decision for the person (below); on a plan, only inside a step; on an explanation, after `Lessons, in order` |
 | `{ "settled": [ … ] }`, `{ "names": [ … ] }` | below |
-| `{ "whole": { … } }`, `{ "step": { … } }` | on a plan only, below |
+| `{ "whole": { … } }`, `{ "step": "<page>/steps/01.json" }` | on a plan only, the step in its own file, below |
 
 ## diagram
 
@@ -271,11 +288,12 @@ twice.
 
 ## lesson
 
-One sequential lesson on an explanation page, under `Lessons, in order`. Each lesson teaches one focused concept in
+One sequential lesson on an explanation page, under `Lessons, in order`, in a file of its own that the page file names
+(`{ "lesson": "review/lessons/01.json" }`). The file holds the lesson below. Each lesson teaches one focused concept in
 depth through layered progressive disclosure and ends immediately with its inline `quiz`.
 
 ```json
-{ "lesson": {
+{
   "title": "Why order 1042 fails today when the warehouse is slow",
   "label": "Slow warehouse",
   "gist": "The export worker aborts any warehouse request after 30 seconds. During brief 31-second slow spells this fails 1 second too early, so retrying timeouts once after a 30-second pause turns transient blips into clean downloads.",
@@ -296,7 +314,7 @@ depth through layered progressive disclosure and ends immediately with its inlin
     { "title": "Under the hood: exact timeout check in exports/run.ts", "content": [ { "code": { "lang": "ts", "lines": ["…"] } } ] }
   ],
   "quiz": { "question": "…", "shows": { "html": ["…"] }, "options": [ … ], "answer": "A" }
-} }
+}
 ```
 
 - `title`: what this lesson teaches, in plain words. `label`, 1 to 3 words, is its pill name on the progress strip

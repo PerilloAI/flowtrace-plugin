@@ -62,16 +62,22 @@ Everything below happens for the person using the plugin. Nothing else in this r
 
 **On your machine**
 
-- The skills read your code, and write plans under `docs/plans` when you plan a change: the plan JSON and the notes its
-  research and code reading returned. They make no commit and switch no branch.
+- The skills read your code, and write plans under `docs/plans` when you plan a change: the plan JSON, its steps' files
+  and briefs, and the notes its research and code reading returned. They make no commit and switch no branch.
 - Once you approve a plan, or run `plan-check` on it, your approval is written into the plan with the moment you gave
   it, and each decision records who made it, how and when. When its last question is answered, the skill builds step by
   step under your harness's usual permissions, writes observed results into the plan, stops when a step shows something
   other than what was promised, and shows you every change before anything is committed.
 - `page/page.mjs` checks each JSON data file (supporting `--verbose` to lift upper length/count ceilings while keeping
   all schema, safety, integrity, and quiz checks enforced), lays out declarative `diagram` blocks to interactive SVG,
-  and draws its page to a temporary folder. It runs `git` to look up names and the default branch on plans, makes no
-  network call of its own, and refuses any card picture HTML/SVG that would run code or load anything externally.
+  and draws its page to a temporary folder. A page's data is a page file and one file per lesson or step, which the page
+  file names; `--only` checks one of those files alone. It runs `git` to look up names and the default branch on plans,
+  makes no network call of its own, and refuses any card picture HTML/SVG that would run code or load anything
+  externally.
+- On every page (`explain`, `verbose-explain`, `plan-flows`, and the steps `plan-check` sends back to be rewritten),
+  each lesson or step is written by its own fresh subagent, all at once, on the same model as the session, from a brief
+  of the facts it rests on. Its file and brief sit in the folder named after the page file: a temporary folder for an
+  explanation, `docs/plans/<change>/` for a plan.
 - `plan-flows`, `plan-check` and `explain` share their teaching rules in `skills/teaching.md`, while `verbose-explain`
   reads its limit-free, trade-off-focused teaching rules from `skills/verbose-teaching.md` before step 1.
 

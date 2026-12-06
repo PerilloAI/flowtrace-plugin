@@ -11,8 +11,8 @@ the plan leaves open, or a step quiz that rests on a false claim. The author dec
 written.
 
 Read [teaching.md](../teaching.md) in full before step 1: it holds the rules `plan-check` shares with the other
-skills. Then check the session by its Before reading the code. While checking, write only the plan file; the author
-commits when they choose.
+skills. Then check the session by its Before reading the code. While checking, write only the plan's files (the plan
+file and its steps' files); the author commits when they choose.
 
 ## 1. Take the plan
 
@@ -29,7 +29,8 @@ Questions `plan-flows` left open stay at their steps and are answered together w
 Start one fresh subagent by `teaching.md`'s A fresh subagent, giving it the full paths to the plan, `../premises.md`,
 `../teaching.md`, `../../page/blocks.md`, and `../plan-flows/plan-format.md`:
 
-> Read the plan at `<plan>`, `<premises.md>` and the repository's code as it is now. Read only, and change nothing.
+> Read the plan at `<plan>` and each step's file it names, `<premises.md>` and the repository's code as it is now. Read
+> only, and change nothing.
 >
 > First, try to prove the plan's premises false: whatever its steps, impact diagrams, contrasting examples, cases, and
 > quizzes take as true, today and after. Treat each `where` and claim as a claim. Trace each case's example from its
@@ -84,9 +85,10 @@ When the subagent returns:
 
 1. Verify every finding directly against the cited code/docs before adding it. Correct any subagent error, drop
    findings already answered, and verify Ask vs. Call sorting.
-2. Add each Ask's `choice` to its step's `choices` (numbered on from the highest open question). Add each Call under
-   `Already settled`, update its step's `diagram`, `examples`, `cases`, `trade`, and `quiz` if affected, and keep at
-   most two `wrongIf` calls across the page.
+2. Add each Ask's `choice` to its step's `choices`, in that step's file (numbered on from the highest open question).
+   Add each Call under `Already settled`, update its step's `diagram`, `examples`, `cases`, `trade`, and `quiz` in its
+   file if affected, and keep at most two `wrongIf` calls across the page. A step the findings leave too shallow or
+   missing a case goes to a fresh writer by `teaching.md`'s One subagent writes each lesson or step.
 3. Update `whole.asking` with the count of open questions and Calls added.
 4. Draw the page by `plan-flows` step 3 (its one cold read covers the new questions) and ask the author in chat how
    many questions are open (without listing them), noting they can pick options and flip calls on the page.

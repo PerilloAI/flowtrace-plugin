@@ -458,8 +458,8 @@ export function check(doc, { plan, verbose = false, nameFound, codeFound = () =>
   }
   const unknown = steps.filter((st) => st.unknown);
   if (whole?.unknown) {
-    if (unknown.length !== 1) at(unknown[1]?.line ?? section(STEPS)?.line ?? doc.titleLine, `"whole" says what nobody knows yet, so exactly one step carries "unknown": true; ${unknown.length} do`);
-  } else for (const st of unknown) at(st.line, '"unknown": true marks the step that tests "whole"\'s "unknown", and "whole" has none');
+    if (unknown.length !== 1) at(unknown[1]?.unknownLine ?? section(STEPS)?.line ?? doc.titleLine, `"whole" says what nobody knows yet, so exactly one step carries "unknown": true; ${unknown.length} do`);
+  } else for (const st of unknown) at(st.unknownLine, '"unknown": true marks the step that tests "whole"\'s "unknown", and "whole" has none');
 
   for (const b of all.filter((n) => ["flow", "lesson"].includes(n.kind))) at(b.line, `a plan has no "${b.kind}": it tells what happens step by step under "${STEPS}"`);
   for (const c of cases(doc)) {

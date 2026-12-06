@@ -39,4 +39,5 @@ settle every claim on it against its source again, in a pass of its own:
 - **A fix is new writing.** Every fact a fix adds, including a reviewer's suggested rewrite or a new glossary entry,
   is checked the same way before it goes in.
 
-On a long page, split the claims by section across fresh subagents that each hold the source.
+On a long page, split the claims by section, or by lesson's or step's file, across fresh subagents that each hold the
+source.

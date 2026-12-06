@@ -1,6 +1,8 @@
 // Reads a page's data file (JSON, as blocks.md gives it) into its title, sections, blocks and boxes, refusing any key
 // or shape blocks.md doesn't give, with the line to fix. Nothing here reads the code or draws HTML: check.mjs judges
 // what this reads, render.mjs draws it.
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import path from "node:path";
 import { DIRECTIONS, EDGE_IMPACTS, GROUP_TONES, NODE_KINDS } from "./diagram.mjs";
 import { PageError, readJson } from "./json.mjs";
 
@@ -80,8 +82,87 @@ export function reader(lineOf) {
   return { fail, where, shape, list };
 }
 
-export function readDocument(text) {
-  const { value, lineOf } = readJson(text);
+// What a page keeps in files of their own, and the folder each goes in: an explanation's lessons and a plan's steps,
+// one file apiece, so the subagent writing one never touches another's.
+export const PARTS = { lesson: "lessons", step: "steps" };
+
+// Reads a page's data file and the file of each lesson or step it names, each in the place it names it, into one value.
+// The page file names each as `{ "lesson": "<page>/lessons/01.json" }`, its path from the page file's folder and inside
+// the folder named after the page file. Every line a failure names says which file it is in: "14 of
+// <page>/lessons/02.json" for a lesson's file, a plain number for the page file. `files` is every file read, in order.
+// With `only`, the path of one lesson's or step's file from the page file's folder, it reads that one and leaves the others out of the page, so a
+// subagent can check the one it writes before the rest exist; `only` comes back as the page file spells it, as each
+// failure in it names it.
+export function readPage(file, only = null) {
+  const page = readJson(readFileSync(file, "utf8"));
+  const dir = path.dirname(file);
+  const name = path.basename(file, ".json");
+  const home = path.join(dir, name);
+  const parts = new Map();
+  const files = [realpathSync.native(file)];
+  const sections = Array.isArray(page.value?.sections) ? page.value.sections : [];
+  const wanted = only === null ? null : path.resolve(dir, only);
+  let onlyRef = null;
+  // On a case-blind disk, the file named however the page spells it.
+  const same = (a, b) => a === b || (existsSync(a) && existsSync(b) && realpathSync.native(a) === realpathSync.native(b));
+  if (wanted) {
+    const named = (item) => {
+      const keys = item && typeof item === "object" && !Array.isArray(item) ? Object.keys(item) : [];
+      return keys.length === 1 && keys[0] in PARTS && typeof item[keys[0]] === "string" ? path.resolve(dir, item[keys[0]]) : null;
+    };
+    const match = sections.flatMap((s) => (Array.isArray(s?.content) ? s.content : [])).map(named).find((n) => n && same(n, wanted));
+    if (!match) throw new PageError(1, `this file names no lesson or step at "${path.relative(dir, wanted)}"`);
+    onlyRef = path.relative(dir, match);
+    for (const s of sections) if (Array.isArray(s?.content)) s.content = s.content.filter((item) => !named(item) || same(named(item), wanted));
+  }
+  sections.forEach((s, i) => {
+    const content = Array.isArray(s?.content) ? s.content : [];
+    content.forEach((item, j) => {
+      const keys = item && typeof item === "object" && !Array.isArray(item) ? Object.keys(item) : [];
+      const kind = keys.length === 1 && keys[0] in PARTS ? keys[0] : null;
+      if (!kind) return;
+      const at = ["sections", i, "content", j, kind];
+      const ref = item[kind];
+      const example = `"${kind}": "${name}/${PARTS[kind]}/01.json"`;
+      const fail = (message) => {
+        throw new PageError(page.lineOf(at), message);
+      };
+      if (typeof ref !== "string") fail(`each ${kind} is written in a file of its own, and named here by its path from this file's folder: ${example}`);
+      const full = path.resolve(dir, ref);
+      // Inside the page's folder as written and as it is on disk, a link followed; and each file named once, however
+      // its name is spelled (a case-blind disk takes Lessons/ for lessons/).
+      const within = (from, to) => {
+        const inside = path.relative(from, to);
+        return inside !== "" && inside !== ".." && !inside.startsWith(`..${path.sep}`) && !path.isAbsolute(inside);
+      };
+      if (!ref.endsWith(".json") || !within(home, full)) fail(`"${ref}" is not a .json file inside ${name}/, the folder named after this file: ${example}`);
+      if (!existsSync(full)) fail(`"${ref}" is not there: write the ${kind} to it, or name the file it is in`);
+      const real = realpathSync.native(full);
+      if (!within(realpathSync.native(home), real)) fail(`"${ref}" leads outside ${name}/ through a link: put the ${kind}'s file itself in that folder`);
+      if (files.includes(real)) fail(`"${ref}" is named twice: each ${kind} has a file of its own`);
+      let part;
+      try {
+        part = readJson(readFileSync(full, "utf8"));
+      } catch (error) {
+        if (error instanceof PageError) throw new PageError(`${error.line} of ${path.relative(dir, full)}`, error.said);
+        throw error;
+      }
+      item[kind] = part.value;
+      parts.set(at.join("\u0000"), { lineOf: part.lineOf, ref: path.relative(dir, full) });
+      files.push(real);
+    });
+  });
+  const lineOf = (p) => {
+    const part = p.length >= 5 ? parts.get(p.slice(0, 5).join("\u0000")) : null;
+    return part ? `${part.lineOf(p.slice(5))} of ${part.ref}` : page.lineOf(p);
+  };
+  return { value: page.value, lineOf, files, only: onlyRef };
+}
+
+// Reads a page's data into its title, sections, blocks and boxes: from readPage, or from one text holding it all, as
+// `seen` keeps its copy.
+export function readDocument(input) {
+  const { value, lineOf } = typeof input === "string" ? readJson(input) : input;
   const { fail, where, shape, list } = reader(lineOf);
 
   shape(value, [], { title: "string", approved: "string?", reviewPage: "string?", build: "array?", about: "string?", pictures: "object?", intro: "array?", sections: "array" });
@@ -449,7 +530,7 @@ export function readDocument(text) {
         how: howNodes, diagram: diagramBlock, framesBlock, chartBlock, walkthrough, examples,
         decides, breaks: h.breaks, breaksLine: lineOf([...hp, "breaks"]), more, deep, trade, costsLine: lineOf([...path, "trade", "costs"]),
         cases: bare("cases", "case"), choices: bare("choices", "choice"), quiz,
-        see: v.see, unknown: v.unknown === true,
+        see: v.see, unknown: v.unknown === true, unknownLine: lineOf([...path, "unknown"]),
         source: JSON.stringify({ ...v, how: undefined, deep: undefined, cases: undefined, choices: undefined, quiz: undefined, shows: shows.html }),
       };
     },

@@ -4,23 +4,25 @@
 //
 //   node page.mjs plan <docs/plans/change.json> [--out <page.html>] [--since <copy.json>] [--whole] [--verbose] [--name "<words>"]
 //   node page.mjs explain <explanation.json> [--out <page.html>] [--whole] [--verbose] [--name "<words>"]
+//   node page.mjs plan|explain <file.json> --only <its lesson or step file> [--verbose]
 //   node page.mjs fingerprint <docs/plans/change.json>
 //   node page.mjs seen <docs/plans/change.json>
 //   node page.mjs now
 //
-// The data is JSON, as blocks.md gives it. A plan is checked by every rule plan-format.md marks checked, its cases' existing steps' names looked up at the merge base
+// The data is JSON, as blocks.md gives it: the page file, and a file for each lesson or step, which the page file names
+// by its path. A plan is checked by every rule plan-format.md marks checked, its cases' existing steps' names looked up at the merge base
 // with the default branch. On any failure it prints each, naming its line, and exits 1 with nothing written. Otherwise
 // it writes the page (an HTML fragment, or with --whole a whole document) and prints one line of JSON: the page's
 // path, the fingerprint, and the counts: its cases, its questions, its quizzes, the minutes the whole page and the gist
-// alone take to read, and its steps. `seen` keeps a copy of the file as the author has read it, and every drawing after
-// outlines what differs from that copy (--since names another copy).
+// alone take to read, and its steps. `seen` keeps a copy of the data, its lessons or steps in it, as the author has read
+// it, and every drawing after outlines what differs from that copy (--since names another copy `seen` kept).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { formatJson } from "./json.mjs";
-import { PageError, readDocument } from "./read.mjs";
+import { PageError, readDocument, readPage } from "./read.mjs";
 import { blocks, cases, chartBoxes, check, minutes, reading, targets } from "./check.mjs";
 import { esc, inline, render } from "./render.mjs";
 
@@ -44,7 +46,15 @@ if (!["plan", "explain", "fingerprint", "seen"].includes(command) || !file) {
 }
 
 const source = realpathSync(path.resolve(file));
-const text = readFileSync(source, "utf8");
+// --only's file, by its path from the page file's real folder: its own real path, or its real folder's when it isn't
+// there yet, so /tmp and /private/tmp name the same file.
+const onlyArg = rest.includes("--only") ? flag("--only") : null;
+if (rest.includes("--only") && (!onlyArg || onlyArg.startsWith("--") || !["plan", "explain"].includes(command))) {
+  console.error("usage: page.mjs plan|explain <file.json> --only <its lesson or step file>");
+  process.exit(2);
+}
+const realOf = (p) => (existsSync(p) ? realpathSync(p) : path.join(realOf(path.dirname(p)), path.basename(p)));
+const only = onlyArg && path.relative(path.dirname(source), realOf(path.resolve(onlyArg)));
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["pipe", "pipe", "ignore"], maxBuffer: 1 << 28 });
 const tried = (dir, ...args) => {
   try {
@@ -54,8 +64,15 @@ const tried = (dir, ...args) => {
   }
 };
 
+// Each failure names its file and its line there: a lesson's or step's own file when it is in one.
 const fail = (errors) => {
-  console.error(errors.map((e) => `✗ ${path.relative(process.cwd(), source)} ${e}`).join("\n"));
+  const named = (e) => {
+    const part = /^line (\d+) of (.+?): ([\s\S]*)$/.exec(e);
+    return part
+      ? `✗ ${path.relative(process.cwd(), path.resolve(path.dirname(source), part[2]))} line ${part[1]}: ${part[3]}`
+      : `✗ ${path.relative(process.cwd(), source)} ${e}`;
+  };
+  console.error(errors.map(named).join("\n"));
   process.exit(1);
 };
 // Where a page goes: one folder for each data file, kept between drawings.
@@ -63,16 +80,18 @@ const home = path.join(os.tmpdir(), "flowtrace-pages", `${path.basename(source, 
 
 let doc;
 let data;
+let loaded;
 try {
-  ({ doc, value: data } = readDocument(text));
+  loaded = readPage(source, only);
+  ({ doc, value: data } = readDocument(loaded));
 } catch (error) {
   if (error instanceof PageError) fail([error.message]);
   throw error;
 }
 
-// The fingerprint: the plan's data without "approved", "reviewPage" and "build", one item a line, hashed as git hashes
-// a file. So it names the plan's words, whatever their spacing, and writing the build's progress changes nothing
-// approved.
+// The fingerprint: the plan's data, each step's file in its place, without "approved", "reviewPage" and "build", one
+// item a line, hashed as git hashes a file. So it names the plan's words, in whichever file and whatever their spacing,
+// and writing the build's progress changes nothing approved.
 const fingerprint = () => {
   const kept = formatJson({ ...data, approved: undefined, reviewPage: undefined, build: undefined });
   return execFileSync("git", ["hash-object", "--stdin"], { input: kept, encoding: "utf8" }).trim().slice(0, 7);
@@ -86,7 +105,7 @@ if (command === "fingerprint") {
 const copy = path.join(home, "last.json");
 if (command === "seen") {
   mkdirSync(home, { recursive: true });
-  copyFileSync(source, copy);
+  writeFileSync(copy, `${formatJson(data)}\n`);
   console.log(JSON.stringify({ seen: copy }));
   process.exit(0);
 }
@@ -137,6 +156,14 @@ if (plan) {
 
 const verbose = rest.includes("--verbose");
 const errors = check(doc, { plan, verbose, nameFound, codeFound });
+// --only checks one lesson's or step's file in its page, the others left out, and reports only what is wrong in it:
+// what spans the page waits for the page's own drawing. It draws nothing.
+if (only) {
+  const own = errors.filter((e) => e.startsWith("line ") && e.split(":")[0].endsWith(` of ${loaded.only}`));
+  if (own.length) fail(own);
+  console.log(JSON.stringify({ checked: path.resolve(onlyArg) }));
+  process.exit(0);
+}
 if (errors.length) fail(errors);
 
 mkdirSync(home, { recursive: true });
