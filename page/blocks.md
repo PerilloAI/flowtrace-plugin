@@ -34,7 +34,7 @@ node <this folder>/page.mjs now                                # this moment, as
   Directory Path>/<slug>.html` and registered via a 1-line `edit_file` + `ArtifactMetadata`, or for opening in a
   browser). `--out <path>` puts it elsewhere.
 - **Verbose mode (`--verbose`).** Lifts all prose word-count, paragraph/frame/note count, and diagram upper-size
-  ceilings for comprehensive explanations (`verbose-explain`, backed by `skills/verbose-teaching.md`) while keeping
+  ceilings for a verbose page (`verbose-explain`, by `skills/teaching.md`'s Verbose: no caps) while keeping
   every schema, picture safety, diagram-integrity (min 2 nodes, min 1 edge, unique IDs, valid links, acyclic groups),
   standalone-card, quiz-symmetry, and section-ordering check strictly enforced.
 - **Guided sequential reading.** Any page with two or more sequential items (explanation `lesson`s plus an optional

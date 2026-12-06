@@ -1,14 +1,15 @@
 # Teaching
 
-The rules `explain`, `plan-flows` and `plan-check` share. Each skill reads this file in full before its first step;
-its own `SKILL.md` holds only what is its own. [verbose-teaching.md](verbose-teaching.md) is the parallel limit-free
-teaching standard used by `verbose-explain`. [teaching-sources.md](teaching-sources.md) gives where each rule comes
-from, for whoever changes them; a run needn't open it.
+The rules `explain`, `verbose-explain`, `plan-flows` and `plan-check` share. Each skill reads this file in full before
+its first step; its own `SKILL.md` holds only what is its own. `verbose-explain` is `explain` with every cap lifted, by
+Verbose: no caps. [teaching-sources.md](teaching-sources.md) gives where each rule comes from, for whoever changes them;
+a run needn't open it.
 
-Parts: The reader · Show how it works · Scope every claim · Depth without walls of text · Sequential lessons · Diagrams:
-showing where pieces sit and what impacts what · Multiple examples and contrasting cases · Standalone cards · Inline
-quizzes · Cases · Asking the person · Recording each decision · Show the page · A fresh subagent · One subagent
-writes each lesson or step · Read it cold · After an answer or a comment · Before reading the code
+Parts: The reader · Show how it works · Scope every claim · Depth without walls of text · Verbose: no caps ·
+Sequential lessons · Diagrams: showing where pieces sit and what impacts what · Multiple examples and contrasting cases
+· Standalone cards · Inline quizzes · Cases · Asking the person · Recording each decision · Show the page · A fresh
+subagent · One subagent writes each lesson or step · Read it cold · After an answer or a comment · Before reading the
+code
 
 ## The reader
 
@@ -179,9 +180,25 @@ Achieve **both** scannability and real engineering mastery through seven habits:
    *never* from repeating the same explanation five times across `gist`, `explain`, `frames`, `examples`, and `deep`.
    When a lesson already has a rich `diagram`, keep `frames` to **2–4** focused state-change moments, `examples` to
    **2–3** crisp contrasting cases, and `deep` to **1** focused code/config panel (2 only if genuinely distinct — avoid
-   pasting 100-line boilerplate files unless requested). Aim for a tight ~10–20 minute read unless the person invokes
-   `verbose-explain` (which reads `verbose-teaching.md` and renders with `page.mjs --verbose` for comprehensive mastery
-   and full trade-offs without compression caps, while still forbidding repetition or filler).
+   pasting 100-line boilerplate files unless requested). Aim for a tight ~10–20 minute read, unless the page is
+   verbose (Verbose: no caps).
+
+## Verbose: no caps
+
+A skill runs verbose when its own steps say so: `verbose-explain` runs every step of `explain` verbose. A verbose run
+follows every rule in this file and every step of its skill, with one change: nothing limits length or count. Every
+cap here and in the skill's steps lifts: the words in a gist, caption, note, quiz `why` or `decides` cell; the
+paragraphs in `explain`; the frames, notes, examples and `deep` panels in a lesson; the nodes, edges, groups and depth
+of a diagram; the lessons on a page; and the ~10–20 minute read. Every `page.mjs` command runs with `--verbose`: each
+drawing, each redraw, and each writer's `--only` check. It checks every rule but the caps. Each writer's brief says the
+page is verbose.
+
+The caps are what keep a standard lesson short. Without them the topic sets the length, and the reader should come away
+able to build, run and debug the system themselves. So nothing is cut to fit: the wiring of every arrow, back to where
+its data first comes from; how the system starts from zero; every contrasting, boundary and missing-piece case; as many
+`deep` panels as there are distinct things to show; and as many lessons as the topic holds, each still one concept.
+What lifting the caps never allows: a block that repeats another, a sentence that teaches nothing, or complexity the
+mechanism doesn't have. Length comes from more mechanism, never from more words about the same mechanism.
 
 ## Sequential lessons
 
@@ -397,8 +414,9 @@ picked option in `text`.
 
 ## Show the page
 
-Draw it with `node <page.mjs> plan|explain <data file>` (`../page/page.mjs` from this folder). Fix every line-numbered
-error it reports until it prints its JSON summary. Show the page the way this harness displays HTML best:
+Draw it with `node <page.mjs> plan|explain <data file>` (`../page/page.mjs` from this folder), adding `--verbose` on a
+verbose page. Fix every line-numbered error it reports until it prints its JSON summary. Show the page the way this
+harness displays HTML best:
 
 - In **Claude Code**, publish that file with the Artifact tool, the same path each time, so the page keeps its link.
 - In **Codex**, show it with its visualize skill.
@@ -440,11 +458,11 @@ the code, proving premises, planning the sequence, the page file, drawing, the f
    Standalone card test) and what each later one owns (so this one leaves it there); the one mental model this one
    builds; its quiz's kind (forward prediction, fault isolation or ablation) and answer letter, chosen so letters vary
    across the page; every proved fact it rests on, each with its `file:line` or primary source and the line itself
-   quoted; the worked example's values and its contrasting, boundary and missing-piece cases; the wiring of every
-   boundary hop it draws; the variants and the setting that picks each; each premise not proved, marked so; where those
-   facts came from (files, tests, docs, research notes) so the writer can read further; the terms `Names` already
-   defines, to use word for word; and the `pictures` it may `use`. A fact left out of the brief is a fact the file can't
-   teach.
+   quoted; whether the page is verbose; the worked example's values and its contrasting, boundary and missing-piece
+   cases; the wiring of every boundary hop it draws; the variants and the setting that picks each; each premise not
+   proved, marked so; where those facts came from (files, tests, docs, research notes) so the writer can read further;
+   the terms `Names` already defines, to use word for word; and the `pictures` it may `use`. A fact left out of the
+   brief is a fact the file can't teach.
 3. **Start every writer in one message**, so all run at once: one fresh subagent per file (by A fresh subagent), on
    your own model, never a faster one, since the writing is the work. Give each this brief, with the paths filled in:
 
@@ -454,10 +472,10 @@ the code, proving premises, planning the sequence, the page file, drawing, the f
    > by premises.md before you write it; mark plainly any premise you cannot prove. Design the quiz first, with the kind
    > and answer letter the brief gives, then write the full layered depth so every fact the quiz needs sits in visible
    > content. Write the lesson or step as one JSON object, its keys at the top level, to `<its file>`, and no other
-   > file. Check it with `node <page.mjs> <explain|plan> <page file> --only <its file>` and fix every failure it names
-   > until it passes. Reply with: each term you used that the brief's names don't hold, with a one-line plain
-   > definition; each fact you added beyond the brief, with its source; each premise you could not prove; and anything
-   > you found that contradicts the brief.
+   > file. Check it with `node <page.mjs> <explain|plan> <page file> --only <its file>`, adding `--verbose` on a verbose
+   > page, and fix every failure it names until it passes. Reply with: each term you used that the brief's names
+   > don't hold, with a one-line plain definition; each fact you added beyond the brief, with its source; each premise
+   > you could not prove; and anything you found that contradicts the brief.
 
 4. **Then finish the page.** Settle each contradiction or unproved premise a writer reports against the source yourself.
    Add the writers' new terms to `Names`, one entry per term, worded once. Draw the page. Fix what spans files yourself:
@@ -478,7 +496,7 @@ today?"); and for each lesson or step, one question the page must let a reader a
 `/users/42`?"). Write them as plain questions that say nothing of who asked or why, so the read stays cold.
 
 > You have never seen this project or this conversation. Read `<path>` and each lesson's or step's file it
-> names, in its order. List, under nine headings:
+> names, in its order. List, under ten headings:
 > 1. "Not standalone": any card (`frame`, `example`, `diagram`, or `quiz`) with an unstated math/logic/encoding leap, a
 >    backward or forward reference ("from step 2", "as above"), a missing value, or an unexplained term not in `Names`.
 > 2. "Too shallow": any lesson or step that is overly terse, lists rules to memorize without giving the plain intuition
@@ -508,8 +526,10 @@ today?"); and for each lesson or step, one question the page must let a reader a
 >    each one the page doesn't settle, so that you couldn't answer or had to guess: `<questions>`
 > 9. "Before deciding": any question you would have to ask before deciding or acting, neither answered nor listed under
 >    Still open.
+> 10. "Said twice": any paragraph, frame, example or deep panel that repeats what another block already says, or adds
+>     detail that teaches nothing new.
 > Quote the exact words each item is about, and mark an item "changes the decision" when its answer could change what
-> you would decide or do. Always answer the questions. Reply "Clear" when all nine headings are empty.
+> you would decide or do. Always answer the questions. Reply "Clear" when all ten headings are empty.
 
 The cold reader never sees the source, so it checks only that the page is clear, says where each line holds, and
 agrees with itself. Whether each claim is true is checked in a separate pass against the source, by
@@ -520,8 +540,9 @@ Fix what is wrong: unstated leaps, cross-references, missing `Names` entries, sh
 bridges, rules the reader can't rebuild from their core insight, missing contrasting examples or impact diagrams, quiz
 coverage gaps, words that point at nothing, proposals not marked as such, lines true in only some variants that don't
 say which, overclaims, questions the page doesn't answer, false/contradictory claims, and items marked "changes the
-decision". Check every fact a fix adds against its source the same way. Redraw and show the page at the same link,
-saying in one line what changed. One round is enough.
+decision". Cut what was said twice, never the causal prose, naive pitfall or core insight. Check every fact a fix adds
+against its source the same way. Redraw and show the page at the same link, saying in one line what changed. One
+round is enough.
 
 ## After an answer or a comment
 

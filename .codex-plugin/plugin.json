@@ -1,7 +1,7 @@
 {
   "name": "flowtrace",
-  "version": "0.28.0",
-  "description": "Build a deep, predictive mental model of code, concepts and changes before approving or building. plan-flows researches established practices and plans a change as guided sequential lessons in build order — each with high-cohesion causal explanations, interactive impact diagrams (showing what impacts what), standalone step-by-step walkthrough cards, contrasting worked examples, collapsible deep dives, inline term definitions, trade-offs, cases, and an inline quiz with mechanistic misconception feedback and retry until right, then tracks live observed results during the build. plan-check tests the approved plan's premises, diagrams, and edge cases before coding. explain teaches how something works or prepares a decision in genuine depth through sequential lessons, interactive impact diagrams, contrasting examples, deep dives, and inline quizzes before asking you to choose. verbose-explain (backed by verbose-teaching.md and page.mjs --verbose) removes length, paragraph, frame, and diagram ceilings for comprehensive mastery and explicit alternatives and trade-offs without filler.",
+  "version": "0.29.0",
+  "description": "Build a deep, predictive mental model of code, concepts and changes before approving or building. plan-flows researches established practices and plans a change as guided sequential lessons in build order — each with high-cohesion causal explanations, interactive impact diagrams (showing what impacts what), standalone step-by-step walkthrough cards, contrasting worked examples, collapsible deep dives, inline term definitions, trade-offs, cases, and an inline quiz with mechanistic misconception feedback and retry until right, then tracks live observed results during the build. plan-check tests the approved plan's premises, diagrams, and edge cases before coding. explain teaches how something works or prepares a decision in genuine depth through sequential lessons, interactive impact diagrams, contrasting examples, deep dives, and inline quizzes before asking you to choose. verbose-explain is explain with no limits (page.mjs --verbose): every length and count cap lifted for expert, builder-level mastery, without filler.",
   "author": {
     "name": "Perillo"
   },
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "Flowtrace",
     "shortDescription": "Learn how code works in depth with causal impact diagrams, contrasting examples, and quizzes",
-    "longDescription": "plan-flows reads the code a change touches, researches how it is best done, and draws the plan as guided sequential lessons in build order: each step has a picture, gist, high-cohesion causal explanation, interactive impact diagram (showing what impacts what), standalone frame-by-frame walkthrough cards with inline term definitions, contrasting worked examples, collapsible deep dives, the trade-off made there, before/after cases, and an inline quiz with mechanistic misconception feedback and retry until right. During the build the page shows observed results beside what was promised and stops when they differ. plan-check has a fresh subagent verify premises, diagrams, and edge cases before coding starts. explain teaches how something works or prepares a choice in genuine depth through sequential lessons, interactive impact diagrams, contrasting examples, collapsible deep dives, and inline quizzes before asking you to decide. verbose-explain (backed by verbose-teaching.md and page.mjs --verbose) removes length, paragraph, frame, and diagram ceilings to deliver comprehensive mastery, competing alternatives, crossover thresholds, and hidden trade-offs without filler or padding. No skill commits or switches branches.",
+    "longDescription": "plan-flows reads the code a change touches, researches how it is best done, and draws the plan as guided sequential lessons in build order: each step has a picture, gist, high-cohesion causal explanation, interactive impact diagram (showing what impacts what), standalone frame-by-frame walkthrough cards with inline term definitions, contrasting worked examples, collapsible deep dives, the trade-off made there, before/after cases, and an inline quiz with mechanistic misconception feedback and retry until right. During the build the page shows observed results beside what was promised and stops when they differ. plan-check has a fresh subagent verify premises, diagrams, and edge cases before coding starts. explain teaches how something works or prepares a choice in genuine depth through sequential lessons, interactive impact diagrams, contrasting examples, collapsible deep dives, and inline quizzes before asking you to decide. verbose-explain is explain with no limits (page.mjs --verbose): every length and count cap lifted for expert, builder-level mastery, without filler or padding. No skill commits or switches branches.",
     "developerName": "Perillo",
     "category": "Developer Tools",
     "capabilities": [
@@ -30,7 +30,7 @@
       "Plan this change with plan-flows before writing any code.",
       "Run plan-check on the approved plan.",
       "Explain how this works with explain.",
-      "Give me a comprehensive, limit-free explanation with full trade-offs using verbose-explain."
+      "Teach me this to expert depth, with no limits, using verbose-explain."
     ]
   }
 }
